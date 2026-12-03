@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lune live</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="lune">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE  calm, exact tool for a moderated usability test
+   IDEA   the team's own lune dashboard from Figma, now driven live like the real scooter
+   PICTURE the phone dashboard: Nina on her scooter, the straight street moving toward her
+   COLOUR night navy #0b1020, lune sky #5ac8fa, cream #f4f1ea, alert red #ff453a, warning amber #ffcc4d, signal green #30d158
+   TYPE   Inter throughout, as in the Figma file
+   LAYOUT phone (#display): dashboard only, full screen. Laptop (#control): preview left, controller right */
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2e;--card:#0e1526;--line:#243050;--ink:#f4f1ea;--muted:#a9b4cc;--sky:#5ac8fa;--red:#ff453a;--green:#30d158;--amber:#ffcc4d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,460px);height:100%}
+.stage{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16213d 0%,#0b1020 70%)}
+.holder{position:relative}
+.phone{position:absolute;left:0;top:0;width:417px;height:876px;transform-origin:0 0}
+.bezel{position:absolute;inset:0;border-radius:68px;background:#000;border:2px solid #2a2f40;transition:box-shadow .5s}
+.screen{position:absolute;left:12px;top:12px;width:393px;height:852px;border-radius:56px;overflow:hidden;background:#05070d}
+#world{position:absolute;inset:0;width:393px;height:852px}
+.layer{position:absolute;inset:0;pointer-events:none}
+.dim{backdrop-filter:grayscale(1) brightness(.5);-webkit-backdrop-filter:grayscale(1) brightness(.5);opacity:0;transition:opacity .4s}
+.takeover{position:absolute;left:96px;top:236px;width:200px;height:200px;border-radius:50%;border:6px solid var(--red);background:rgba(40,8,10,.86);display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .3s,transform .3s}
+.takeover svg{width:170px;height:96px}
+.hand{animation:grab 1.3s ease-in-out infinite}.hand.r{animation-delay:.1s}
+@keyframes grab{0%{transform:translateY(-26px);opacity:0}25%{opacity:1}55%,85%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:0}}
+.grip{animation:gripglow 1.3s ease-in-out infinite}
+@keyframes gripglow{0%,40%{fill:#ff453a}60%,90%{fill:#ffb3ad}100%{fill:#ff453a}}
+.status{position:absolute;left:44px;top:17px;font-size:16px;font-weight:600;color:#fff}
+.island{position:absolute;left:135px;top:11px;width:124px;height:36px;border-radius:18px;background:#000}
+.banner{position:absolute;left:12px;top:58px;width:369px;height:110px;border-radius:30px;background:rgba(11,16,32,.88);display:flex;align-items:center;gap:18px;padding:0 20px;transition:background .35s}
+.bicon{width:64px;height:64px;flex:none}
+.btitle{font-size:44px;font-weight:700;line-height:1.05;letter-spacing:-.02em;white-space:nowrap;color:#fff}
+.bsub{font-size:20px;font-weight:600;color:#c9d3e8;white-space:nowrap}
+.fade{position:absolute;left:0;top:606px;width:393px;height:600px;background:linear-gradient(rgba(0,0,0,0) 0,rgba(0,0,0,.94) 74px,#000 246px,#000 100%)}
+.readout{position:absolute;left:22px;top:687px;display:flex;align-items:baseline;gap:8px}
+.spd{font-size:92px;font-weight:700;line-height:92px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mph{font-size:22px;font-weight:600;color:#c9d3e8}
+.statelabel{position:absolute;left:24px;top:712px;font-size:36px;font-weight:700;display:none}
+.range{position:absolute;right:22px;top:694px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.bar{display:flex;gap:3px;width:112px;height:26px;padding:4px;border:2px solid #8d9ab8;border-radius:8px;position:relative}
+.bar i{flex:1;background:#3f4859;border-radius:2px;position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--sky)}
+.bar:after{content:"";position:absolute;right:-7px;top:7px;width:4px;height:8px;background:#8d9ab8;border-radius:1px}
+.mi{font-size:24px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mi small{font-size:15px;font-weight:600;color:#c9d3e8;margin-left:4px;letter-spacing:0}
+.homebar{position:absolute;left:130px;top:838px;width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.8)}
+.border{position:absolute;inset:0;border-radius:56px;transition:box-shadow .5s}
+.sigedge{position:absolute;top:190px;width:9px;height:430px;border-radius:5px;background:var(--green);box-shadow:0 0 22px var(--green);opacity:0}
+.sigedge.r{right:0}.sigedge.l{left:0}
+.sigarrow{position:absolute;top:640px;width:40px;height:34px;opacity:0}
+.sigarrow.r{left:333px}.sigarrow.l{left:20px;transform:scaleX(-1)}
+.sig-r .sigedge.r,.sig-l .sigedge.l{opacity:.8}.sig-r .sigarrow.r,.sig-l .sigarrow.l{opacity:1}
+.sigd-r .sigarrow.r,.sigd-l .sigarrow.l{opacity:.15}
+.dot{position:absolute;left:10px;top:10px;width:10px;height:10px;border-radius:50%;background:#3a4252;display:none;z-index:3}
+.dot.live{background:#30d158}
+.okpill{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:700;padding:4px 12px;border-radius:12px;background:rgba(48,209,88,.95);color:#03210c;display:none;z-index:4;white-space:nowrap}
+.display .okpill.show{display:block}
+.okbadge{display:none;margin:12px auto 0;padding:9px 18px;border-radius:999px;background:#30d158;color:#03210c;font-weight:700;font-size:17px;width:max-content}
+.okbadge.show{display:block}
+.okbadge.wait{display:block;background:#2a3140;color:#c9d3e8}
+.lchip{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;margin:0 0 10px;background:#4a1f1f;color:#ffb4ab}
+.lchip.on{background:#30d158;color:#03210c}
+.appill.ok{background:rgba(48,209,88,.95);color:#03210c}
+.vpill.ok{background:rgba(48,209,88,.92);color:#03210c}
+.linkpill{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;padding:4px 12px;border-radius:12px;background:rgba(255,69,58,.9);color:#fff;display:none;z-index:4;white-space:nowrap}
+.display .linkpill.show{display:block}
+/* lock screen */
+.lock{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#1a2747 0%,#0b1020 62%);opacity:0;transition:opacity .5s;pointer-events:none}
+.lockmode .lock{opacity:1}
+.lockmode #world{visibility:hidden}
+.lockmode .banner,.lockmode .readout,.lockmode .sigedge,.lockmode .sigarrow{display:none}
+.lockmode .statelabel{display:block}
+.padlock{overflow:visible;position:absolute;left:136px;top:210px;width:120px;height:150px;opacity:0;transition:opacity .5s,filter .5s}
+.padlock .sh{transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.padlock .bd{transition:fill .4s}
+.brand{position:absolute;left:0;right:0;top:440px;display:flex;justify-content:center;align-items:center;gap:16px}
+.mark{width:72px;height:72px;transform:translateX(-160px) rotate(-170deg);opacity:0;transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.word{font-size:66px;font-weight:500;letter-spacing:-.02em;opacity:0;transition:opacity .6s .2s}
+.ripple{position:absolute;left:196px;top:310px;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px solid var(--sky);opacity:0}
+[data-lock=moon] .mark,[data-lock=locked] .mark,[data-lock=tap] .mark,[data-lock=unlocked] .mark,[data-lock=ready] .mark{transform:none;opacity:1}
+[data-lock=locked] .word,[data-lock=tap] .word,[data-lock=unlocked] .word,[data-lock=ready] .word{opacity:1}
+[data-lock=locked] .padlock,[data-lock=tap] .padlock,[data-lock=unlocked] .padlock,[data-lock=ready] .padlock{opacity:1}
+[data-lock=unlocked] .sh,[data-lock=ready] .sh{transform:translateY(-20px)}
+[data-lock=unlocked] .bd,[data-lock=ready] .bd{fill:var(--sky)}
+[data-lock=unlocked] .padlock,[data-lock=ready] .padlock{filter:drop-shadow(0 0 26px rgba(90,200,250,.7))}
+[data-lock=tap] .ripple{animation:rip 1s ease-out 2}
+@keyframes rip{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(9)}}
+/* modes, same language as the Figma screens */
+.m-manual .border{box-shadow:inset 0 0 0 2px rgba(255,255,255,.2),inset 0 0 26px rgba(255,255,255,.07)}
+.m-auto .border{box-shadow:inset 0 0 0 3px var(--sky),inset 0 40px 70px -30px rgba(90,200,250,.55)}
+.m-auto .bezel{box-shadow:0 0 46px rgba(90,200,250,.5)}
+.m-auto .btitle{color:var(--sky)}
+.m-warn .border{box-shadow:inset 0 0 0 3px var(--amber),inset 0 40px 70px -30px rgba(255,204,77,.5)}
+.m-warn .bezel{box-shadow:0 0 46px rgba(255,204,77,.45)}
+.m-warn .btitle{color:var(--amber)}
+.m-warn .banner{background:rgba(48,38,10,.9)}
+.m-alert .border{box-shadow:inset 0 0 0 4px var(--red),inset 0 40px 80px -30px rgba(255,69,58,.6);animation:flash .55s infinite}
+.m-alert .bezel{box-shadow:0 0 50px rgba(255,69,58,.6);animation:flash .55s infinite}
+.m-alert .banner{background:rgba(72,14,16,.94)}
+.m-alert .bsub{color:#ffd0cc}
+.m-alert .dim{opacity:1}.m-alert .takeover{opacity:1;transform:scale(1)}
+.m-lock .border{box-shadow:inset 0 0 0 2px rgba(255,255,255,.1)}
+.pulse .bezel{animation:pulse 1.3s ease-out}
+@keyframes flash{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes pulse{0%{box-shadow:0 0 0 rgba(90,200,250,0)}30%{box-shadow:0 0 110px rgba(90,200,250,.95)}100%{box-shadow:0 0 46px rgba(90,200,250,.5)}}
+/* phone display mode */
+body.display{background:#000}
+.display .app{display:block}
+.display .panel{display:none}
+.display .stage{height:100%;background:#000}
+.display .bezel,.display .status,.display .island,.display .homebar{display:none}
+.display .phone{width:393px;height:852px}
+.display .screen{left:0;top:0;border-radius:0}
+.display .border{border-radius:0}
+.display .dot{display:block}
+/* fill the phone's width: when the screen is shorter than the 852 design, the road moves up (--ty),
+   the speed and range move up (--d), the lock screen moves up half (--dl) */
+/* the map fills the screen; the top items sit below the Claude app's bar (--it), the speed and range sit on the bottom (--d),
+   the take-over circle centres in the map (--tt), the lock screen centres in what is left (--dl) */
+.display .banner,.display .dot,.display .linkpill,.display .okpill,.display .sndpill{translate:0 var(--it,0px)}
+.display .takeover,.display .sigedge{translate:0 calc(var(--tt,0px) * -1)}
+.display .fade,.display .readout,.display .statelabel,.display .range,.display .sigarrow{translate:0 calc(var(--d,0px) * -1)}
+.display .padlock,.display .ripple,.display .brand{translate:0 calc(var(--dl,0px) * -1)}
+.display .m-manual .border{box-shadow:none}
+.gate,.choose{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+body.appmode .appview{top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)}
+/* fourth screen: the rider's own view */
+body.viewmode{background:#070b17;overflow:hidden}
+body.viewmode .app,body.viewmode .choose,body.viewmode .gate{display:none!important}
+canvas.fpv{position:fixed!important;left:0;top:0;inset:auto;display:block;cursor:pointer}
+.vpill{position:fixed;left:14px;top:max(12px,env(safe-area-inset-top));z-index:5;font-size:13px;font-weight:600;padding:5px 12px;border-radius:12px;background:rgba(11,16,32,.8);color:#c9d3e8;display:none;transition:opacity .6s}
+.viewmode .vpill{display:block}
+.vexit{position:fixed;right:14px;top:max(12px,env(safe-area-inset-top));z-index:6;display:none;font:600 14px Inter,-apple-system,system-ui,sans-serif;padding:8px 14px;border-radius:14px;border:1px solid #3a4558;background:rgba(11,16,32,.85);color:#e8edf5;cursor:pointer;transition:opacity .4s}
+.viewmode .vexit{display:block}.vexit.quiet{opacity:0}
+.buildline{font-size:12px;color:#8d97ad;margin:6px 0 0}
+.linkbtn{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted,#a7aec2);font:500 14px Inter,-apple-system,system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px}.vpill.bad{background:rgba(255,69,58,.9);color:#fff}.vpill.quiet{opacity:0}
+.gate{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:rgba(5,7,13,.94);padding:20px}
+.display .gate{display:grid}
+.fshelp{text-align:left;font-size:14px;line-height:1.45;background:#141a26;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:4px}
+.fshelp ol{margin:6px 0 0;padding-left:20px}.fshelp li{margin:3px 0}
+#fsDisplay{margin-top:8px}.display .gate.hide{display:none}
+.choose{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:var(--bg);padding:20px}
+.choosing .choose{display:grid}
+.gbox{max-width:480px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.gbox h2{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0}
+.gbox p{margin:0;color:var(--muted)}
+.big{font-size:72px;font-weight:700;letter-spacing:.14em;line-height:1;color:var(--sky);font-variant-numeric:tabular-nums}
+/* controller panel */
+.panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:28px;line-height:1.05;letter-spacing:-.02em;margin:0}
+.lede{color:var(--muted);font-size:14px;margin:4px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;min-height:48px;font-size:14px;line-height:1.25;font-weight:600}
+.tab b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.tab[aria-pressed=true]{border-color:var(--sky);background:#13284a}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.card h2,.sh2{font-size:13px;font-weight:600;color:var(--muted);margin:0}
+.say{margin:0;font-size:16px}
+.proto{margin:0;font-size:15px;color:var(--sky)}
+.ask{margin:0;font-size:15px;color:#e8d9a8}
+.note{margin:0;font-size:14px;color:var(--muted)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mhead h2{font-size:17px;color:var(--ink)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.evt{border:1px solid var(--line);background:#19202c;color:var(--ink);border-radius:14px;padding:12px 14px;min-height:56px;cursor:pointer;text-align:left;width:100%}
+.evt b{display:block;font-size:17px}
+.evt span{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-top:2px;line-height:1.35}
+.evt.next{border-color:#c9a227;background:#2a2410;color:#ffe08a}.evt.next span{color:#d8c690}
+.evt:active{transform:scale(.99)}
+.evt:disabled{opacity:.55;cursor:not-allowed}.evt:disabled span{color:var(--amber)}
+/* Find scooter from the app: ripples and "Here I am" for Ring, bright pulses for Flash lights */
+.findfx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3}
+.finding .findfx{opacity:1}
+.findfx i{position:absolute;left:50%;top:calc(285px - var(--dl,0px));width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:4px solid var(--sky);opacity:0}
+.finding .findfx i{animation:findrip 1.5s ease-out infinite}.finding .findfx i:nth-child(2){animation-delay:.5s}.finding .findfx i:nth-child(3){animation-delay:1s}
+.finding .brand{opacity:0;transition:opacity .2s}
+.findfx b{position:absolute;left:0;right:0;top:calc(452px - var(--dl,0px));text-align:center;font-size:30px;font-weight:700;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+@keyframes findrip{0%{opacity:.95;transform:scale(.35)}100%{opacity:0;transform:scale(3.2)}}
+.flashfx{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#ffffff,#bfe8ff 60%,#7fcfff);opacity:0;pointer-events:none;transition:opacity .08s;z-index:3}
+.flashing .flashfx{opacity:.92}
+/* sound blocked notice on the scooter phone */
+.sndpill{position:absolute;top:40px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;padding:4px 12px;border-radius:12px;background:rgba(255,204,77,.95);color:#2a2208;display:none;z-index:4;white-space:nowrap}
+.display .sndpill.show{display:block}
+/* third screen: the visitor's lune app */
+.appview{display:none}
+body.appmode{background:#0b1020;overflow:hidden}
+body.appmode .app,body.appmode .gate,body.appmode .choose{display:none!important}
+body.appmode .appview{display:block;position:fixed;inset:0}
+.appview iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0b1020}
+.apdot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#3a4252;z-index:3}.apdot.live{background:#30d158}
+.appill{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;padding:4px 12px;border-radius:12px;background:rgba(255,69,58,.9);color:#fff;display:none;z-index:4;white-space:nowrap;pointer-events:none}.appill.show{display:block}
+.appair{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:rgba(5,7,13,.9);padding:20px}.appair.show{display:grid}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;border-radius:14px;border:1px solid #2c3546;background:#1a202b;cursor:pointer;font-size:12.5px;font-weight:600;color:#cfd6e3;padding:6px 4px;line-height:1.15;text-align:center}
+.key svg{width:22px;height:22px}
+.key:active{transform:scale(.96)}
+.key.auto.on{background:var(--sky);color:#06202c;border-color:var(--sky)}
+.key.sig.on{background:#173a24;border-color:var(--green);color:#bdf5cb}
+.key.go.on{background:#173a24;border-color:#2f6b40}
+.key.grip.urgent{background:var(--red);border-color:var(--red);color:#fff;animation:flash .55s infinite}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.steps li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;color:var(--muted);font-size:15px}
+.steps li span{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px}
+.steps li.done span{background:#1c3a27;border-color:#2f6b40;color:var(--green)}
+.steps li.now{background:#16263c;color:var(--ink)}.steps li.now span{background:var(--sky);border-color:var(--sky);color:#06202c;font-weight:700}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:#19202c;border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
+.btn.primary{background:var(--sky);border-color:var(--sky);color:#06202c}
+.btn[aria-pressed=false]{color:var(--muted)}
+.btn[data-pick][aria-pressed=true]{border-color:var(--sky);color:var(--sky)}
+.pickrow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px}.pickrow>span{font-size:13px;color:var(--muted);padding-top:9px}
+/* keyboard shortcut badges */
+.kb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;border:1px solid #3a4558;background:#0f141c;color:#c4ccda;font:700 12px/1 Inter,system-ui;font-variant-numeric:tabular-nums}
+.tab,.key,.evt{position:relative}
+.tab .kb,.key .kb,.evt .kb{position:absolute;top:6px;right:6px}
+.tab{padding-right:34px}.evt{padding-right:40px}
+.evt .kb{top:12px;right:12px}
+.btn .kb{margin-left:6px}
+.key:focus-visible,.btn:focus-visible,.tab:focus-visible,.evt:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.timer{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.timer strong{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.log{margin:0;padding:0;list-style:none;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.log li{display:flex;justify-content:space-between;gap:8px}.log li span+span{white-space:nowrap}
+.log .ok{color:var(--green)}.log .over{color:var(--red)}
+.join{display:flex;gap:8px}
+.join input{flex:1;font-size:22px;letter-spacing:.2em;text-align:center;padding:8px;border-radius:12px;border:1px solid var(--line);background:#0a0e14;min-height:48px}
+.live{color:var(--green)}
+details{font-size:14px;color:var(--muted)}
+summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+.keys{font-size:13px;color:var(--muted);margin:0}
+kbd{font:600 12px Inter,system-ui;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink)}
+@media(max-width:900px){body:not(.display){overflow:auto}body:not(.display) .app{display:block;height:auto}body:not(.display) .stage{height:70svh;min-height:480px}.panel{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="choose" id="choose"><div class="gbox">
+  <h2>lune test prototype</h2>
+  <p>Which device is this?</p>
+  <div class="ctrls" style="justify-content:center">
+    <button class="btn primary" id="pickDisplay" type="button">Scooter phone display</button>
+    <button class="btn" id="pickControl" type="button">Laptop controller</button>
+    <button class="btn" id="pickApp" type="button">Visitor's lune app</button>
+    <button class="btn" id="pickView" type="button">Rider's view (laptop or TV)</button>
+  </div>
+  <p style="font-size:14px">The phone on the scooter shows only the dashboard. The laptop runs the scenarios. The visitor's phone runs the lune app, and its taps drive the scooter. The rider's view shows the street from the rider's eyes for people watching.</p>
+</div></div>
+<div class="app" id="app">
+  <section class="stage" id="stage">
+    <div class="holder" id="holder">
+      <div class="phone m-lock" id="phone">
+        <div class="bezel"></div>
+        <div class="screen lockmode" id="screen" data-lock="asleep">
+          <canvas id="world" width="393" height="852"></canvas>
+          <div class="lock">
+            <svg class="padlock" viewBox="0 0 120 150" overflow="visible" aria-hidden="true"><path class="sh" d="M30 72V46a30 30 0 0 1 60 0v26" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><rect class="bd" x="8" y="66" width="104" height="82" rx="18" fill="#fff"/><circle cx="60" cy="100" r="11" fill="#0b1020"/><rect x="55" y="100" width="10" height="24" rx="4" fill="#0b1020"/></svg>
+            <div class="ripple"></div>
+            <div class="brand"><svg class="mark" viewBox="0 0 72 72" aria-hidden="true"><path d="M34 6a30 30 0 1 0 30 38A24 24 0 1 1 34 6z" fill="#f4f1ea"/><path d="M54 14l3.5 9.5L67 27l-9.5 3.5L54 40l-3.5-9.5L41 27l9.5-3.5z" fill="#5ac8fa"/></svg><span class="word">lune</span></div>
+          </div>
+          <div class="layer dim"></div>
+          <div class="takeover"><svg viewBox="0 0 220 120" aria-hidden="true">
+            <rect x="100" y="56" width="20" height="64" rx="6" fill="#c9cfd9"/>
+            <rect x="22" y="50" width="176" height="14" rx="7" fill="#e9edf3"/>
+            <rect x="84" y="38" width="52" height="22" rx="6" fill="#1a1f2b" stroke="#5ac8fa" stroke-width="2"/>
+            <rect class="grip" x="8" y="44" width="44" height="26" rx="13"/><rect class="grip" x="168" y="44" width="44" height="26" rx="13"/>
+            <g class="hand"><rect x="10" y="32" width="42" height="32" rx="15" fill="#ffd9d5"/><rect x="44" y="44" width="12" height="18" rx="6" fill="#ffd9d5"/></g>
+            <g class="hand r"><rect x="168" y="32" width="42" height="32" rx="15" fill="#ffd9d5"/><rect x="164" y="44" width="12" height="18" rx="6" fill="#ffd9d5"/></g>
+          </svg></div>
+          <div class="status">1:30</div>
+          <div class="island"></div>
+          <div class="banner"><div class="bicon" id="bicon"></div><div><div class="btitle" id="btitle"></div><div class="bsub" id="bsub"></div></div></div>
+          <div class="fade"></div>
+          <div class="readout"><span class="spd" id="spd">0</span><span class="mph">mph</span></div>
+          <div class="statelabel" id="statelabel">Locked</div>
+          <div class="range"><div class="bar" id="bar"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div class="mi"><span id="mi">21</span><small>mi left</small></div></div>
+          <div class="sigedge l"></div><div class="sigedge r"></div>
+          <svg class="sigarrow l" viewBox="0 0 40 34" aria-hidden="true"><path d="M0 10h22V0l18 17-18 17V24H0z" fill="#30d158"/></svg>
+          <svg class="sigarrow r" viewBox="0 0 40 34" aria-hidden="true"><path d="M0 10h22V0l18 17-18 17V24H0z" fill="#30d158"/></svg>
+          <div class="homebar"></div>
+          <div class="border"></div>
+          <div class="dot" id="dot"></div>
+          <div class="linkpill" id="linkpill">Laptop not connected</div>
+          <div class="okpill" id="okpill">Laptop connected</div>
+          <div class="findfx" aria-hidden="true"><i></i><i></i><i></i><b>Here I am</b></div>
+          <div class="flashfx" aria-hidden="true"></div>
+          <div class="sndpill" id="sndpill">Tap the screen to turn sound on</div>
+        </div>
+      </div>
+    </div>
+    <div class="gate" id="gate"><div class="gbox">
+      <h2>lune scooter display</h2>
+      <p>On the laptop, open the controller link. It finds this phone by itself.</p>
+      <div class="big" id="gatecode">----</div>
+      <div class="okbadge wait" id="gateok">Waiting for the laptop</div>
+      <p id="gatestat">Waiting for the laptop</p>
+      <p class="buildline" data-build></p>
+      <button class="btn primary" id="startDisplay" type="button">Tap to start the display</button>
+      <button class="btn" data-reset type="button">Reset link (new code)</button>
+      <button class="btn" id="fsDisplay" type="button">Full screen</button>
+      <button class="linkbtn" data-exit type="button">Switch to another screen</button>
+      <div class="fshelp" id="fshelp" hidden>
+        <b>iPhone does not let websites go full screen, so use it as an app:</b>
+        <ol><li>In Safari, tap Share, then Add to Home Screen.</li><li>Keep Open as Web App on and tap Add.</li><li>Open lune from your home screen and sign in to Claude once.</li><li>If it asks which screen this is, tap Scooter phone.</li></ol>
+      </div>
+      <p style="font-size:13px">This turns on sound (even with the silent switch on, so turn the volume up) and keeps the screen awake. After this the screen has no buttons: everything is driven from the laptop.</p>
+    </div></div>
+  </section>
+  <aside class="panel" id="panel">
+    <div>
+      <h1>lune controller</h1>
+      <p class="lede">Nina, the night rider. CMU Wushi Team, Section E. The preview on the left matches the scooter phone.</p>
+    </div>
+    <div class="card">
+      <h2>Scooter phone</h2>
+      <div class="lchip" id="lchip">Not connected</div>
+      <p class="note" id="rstatus">Starting the live link...</p>
+      <p class="buildline" data-build></p>
+      <div class="ctrls" id="phones"></div>
+      <div class="ctrls"><button class="btn small" id="resetAll" type="button">Reset all screens</button></div>
+      <details><summary>Type a phone code instead</summary><div class="join"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Phone code"><button class="btn primary" id="joinBtn" type="button">Connect</button></div></details>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card">
+      <div class="mhead"><h2 id="now">Now</h2><button class="btn small" id="restart" type="button" aria-keyshortcuts="0">Restart scenario<span class="kb">0</span></button></div>
+      <p class="proto" id="script"></p>
+      <div class="mlist" id="evts"></div>
+    </div>
+    <div>
+      <h2 class="sh2" style="margin-bottom:6px">Scooter controls (press when the visitor uses the real scooter)</h2>
+      <div class="grid" id="pgrid"></div>
+    </div>
+    <div>
+      <h2 class="sh2" style="margin-bottom:6px">Steps</h2>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="ctrls">
+      <button class="btn" id="optSound" type="button" aria-pressed="true">Phone sound on</button>
+      <button class="btn" id="optVoice" type="button" aria-pressed="false">Phone voice off</button>
+      <button class="btn" id="optPrev" type="button" aria-pressed="false">Laptop sound off</button>
+      <button class="btn" id="optEng" type="button" hidden>Voice: Claude</button>
+      <button class="btn primary" id="optTest" type="button" aria-keyshortcuts="T">Test phone sound<span class="kb">T</span></button>
+    </div>
+    <div>
+      <h2 class="sh2" style="margin-bottom:6px">Sounds (tap one to hear it on the phone and here)</h2>
+      <div id="picks"></div>
+    </div>
+    <details>
+      <summary>Four screens: how to run it</summary>
+      <p>1. Scooter phone: open the link ending in #display in Safari or Chrome and tap Start. For true full screen, use Share, Add to Home Screen, and open lune from the home screen. Sound plays even with the silent switch on, so turn the volume up.</p>
+      <p>2. Laptop: open the link ending in #control. It finds the scooter phone by itself.</p>
+      <p>3. Visitor's phone: open the link ending in #app. It finds the scooter phone by itself. Unlock and Set destination in the app drive the scooter.</p>
+      <p>4. Rider's view (optional, on a laptop or TV): open the link ending in #view and click it for full screen. It follows the scooter phone.</p>
+      <p>No sign-in needed: every screen opened with this same link joins the same live link. Keep the scooter phone plugged in.</p>
+    </details>
+    <button class="btn small" data-exit type="button">Switch screen</button>
+    <p class="keys">Keyboard: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> scenarios, <kbd>4</kbd> <kbd>5</kbd> moments, <kbd>0</kbd> restart. <kbd>U</kbd> tap phone, <kbd>A</kbd> Auto, <kbd>G</kbd> grip, <kbd>B</kbd> bell, <kbd>↑</kbd> go, <kbd>↓</kbd> brake, <kbd>←</kbd> <kbd>→</kbd> signals, <kbd>T</kbd> test phone sound.</p>
+  </aside>
+</div>
+<div class="vpill" id="vpill">Rider's view</div>
+<button class="vexit" id="vexit" type="button">Exit rider's view</button>
+<div class="appview" id="appview">
+  <iframe id="appframe" title="lune app"></iframe>
+  <div class="apdot" id="apdot"></div>
+  <div class="appill" id="appill">Scooter not connected</div>
+  <div class="appill ok" id="apok">Connected to scooter</div>
+  <div class="appair" id="appair"><div class="gbox">
+    <h2>lune app</h2>
+    <p id="apstat">Starting the live link...</p>
+    <p class="buildline" data-build></p>
+    <div class="ctrls" id="apphones" style="justify-content:center"></div>
+    <button class="btn" id="aphide" type="button">Use the app without the scooter</button>
+    <button class="btn" data-reset type="button">Reset link</button>
+    <button class="linkbtn" data-exit type="button">Switch to another screen</button>
+  </div></div>
+</div>
+<script src="lib/mqtt.min.js"></script>
+<script>
+{
+/* =====================================================================
+   EDIT HERE: places, scenarios, moderator hints and range (miles left, fixed per scenario).
+   A step finishes by itself when its "done" check is true.
+   "events" are the buttons the moderator presses to make things happen.
+   ===================================================================== */
+/* Places the lune app can send to the scooter */
+const PLACES = {
+  home: { name: 'Home', mi: 4.1, min: 12 },
+  jo: { name: "Jo's party", mi: 2.4, min: 9 },
+  work: { name: 'Work', mi: 2.3, min: 8 }
+};
+const mkRoute = (place, mi, sub) => { const id = PLACES[place] ? place : 'home', p = PLACES[id]; return { place: id, name: p.name, min: p.min, mi: mi ?? p.mi, sub: sub || p.name + ', ' + p.min + ' min ride' }; };
+const SCENARIOS = [
+  { id: 'regular', name: 'Regular ride', miles: 21,
+    setup(s) { s.power = 'locked'; s.inter = { start: 40, every: 68, kinds: ['stop', 'go'] }; },
+    events: [{ id: 'route', label: 'Set route to Home', hint: 'Backup for when the visitor is not using the lune app.', when: s => s.power === 'ready' && !s.route }],
+    steps: [
+      { name: 'Unlock', done: s => s.power === 'ready' || s.power === 'on', proto: 'The visitor taps Unlock in the lune app, then taps the phone on the scooter. The scooter unlocks by itself. Without the app, press Tap phone.' },
+      { name: 'Pick a place', done: s => !!s.route, proto: "The visitor sets Home or Jo's party in the app and the route shows on the scooter." },
+      { name: 'Turn on Auto', done: s => s.mode === 'auto', proto: 'Press Auto when the visitor presses the Auto button. lune lights up blue and says Auto on.' },
+      { name: 'Auto rides', done: s => s.flags.greenGo, proto: 'lune drives, slows for the red light, asks for feet down, then goes on green.' },
+      { name: 'Free ride', done: () => false, proto: 'The ride keeps going. Pick another scenario when ready.' }
+    ] },
+  { id: 'wrongturn', name: 'Wrong turn', miles: 20,
+    setup(s) { s.power = 'on'; s.route = mkRoute('home', 0.4, 'Straight to Home'); s.mode = 'manual'; s.v = CRU; s.mt = CRU; },
+    events: [{ id: 'approach', label: 'Play the wrong turn', again: 'Replay the wrong turn', played: s => !!s.turnI, needs: s => s.power === 'on' && s.mode === 'auto' && !s.alert, needsHint: 'Turn on Auto first (A), then play it.', hint: 'lune signals right at the next light and stops at red, but home is straight ahead. The light stays red until the visitor takes over.', when: s => s.mode === 'auto' && !s.turnI }],
+    steps: [
+      { name: 'Riding home', done: s => s.mode === 'auto', proto: 'Press Auto when the visitor turns Auto on.' },
+      { name: 'Auto on', done: s => !!s.turnI, proto: 'Press Play the wrong turn when the visitor is ready.' },
+      { name: 'Auto signals a right turn', done: s => s.mode === 'manual', proto: 'lune signals right and stops at the red light, but home is straight ahead. Press Grip or Brake when the visitor takes over.' },
+      { name: 'Ride straight through', done: s => s.turnI && s.D > s.turnI.W + 2, proto: 'Press Go when the visitor rides on. The light stays red for the demo.' },
+      { name: 'Free ride', done: () => false, proto: 'Turn Auto on again to replay the wrong turn, or pick another scenario.' }
+    ] },
+  { id: 'emergency', name: 'Emergency take over', miles: 19,
+    setup(s) { s.power = 'on'; s.route = mkRoute('jo', 2.4, 'Continue on Forbes Ave'); s.mode = 'manual'; s.v = CRU; s.mt = CRU; s.inter = { start: 55, every: 68, kinds: ['go'] }; s.lanes = []; },
+    events: [
+      { id: 'buzz', label: 'Phone buzzes', hint: 'Plays a phone buzz on the scooter phone as the distraction.', when: s => s.mode === 'manual' && !s.flags.buzz && !s.emerg },
+      { id: 'emergency', label: 'Play the car cut-in', again: 'Replay the car cut-in', played: s => !!s.emerg, needs: s => s.power === 'on' && s.mode === 'auto' && !s.alert && !s.pendEmerg, needsHint: 'Turn on Auto first (A), then play it.', hint: 'A car pulls up in the next lane, cuts in and brakes. lune stops, flashes red and asks for a take over.', when: s => s.mode === 'auto' && !s.emerg && !s.pendEmerg }],
+    steps: [
+      { name: 'Riding in manual', done: s => s.mode === 'auto', proto: 'Press Phone buzzes for the distraction. Press Auto when the visitor turns it on.' },
+      { name: 'Auto on', done: s => !!s.emerg, proto: 'Press Play the car cut-in. A car rides up in the next lane and cuts in.' },
+      { name: 'Take over alert', done: s => s.emerg && s.mode === 'manual', proto: 'lune stops, flashes red, sounds the alarm and shows the handlebar. Press Grip or Brake when the visitor takes over.' },
+      { name: 'Rides on', done: () => false, proto: 'The car pulls away. Press Go when the visitor rides on. Turn Auto on again to replay the cut-in.' }
+    ] }
+];
+/* ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const CRU = 2.67, MPH = 20 / 2.67, MI = 3.35 / 1609;   // cruise is 20 mph
+const NZ = 4.03;
+let VX = 196.5, HY = 207, G = 1716, CAMX = 0, CAMH = 1, CAMD = 0, VW = 393, VH = 852;   // camera for the rider's view; VW and VH are the canvas size
+const px = (X, Z) => VX + G * (X - CAMX) / Z, py = (Y, Z) => HY + G * (CAMH - Y) / Z;
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const fade = Z => cl((34 - Z) / 14, 0, 1);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const role = location.hash === '#display' ? 'display' : location.hash === '#control' ? 'control' : location.hash === '#app' ? 'app' : location.hash === '#view' ? 'view' : 'choose';
+let S = null, scn = SCENARIOS[0], soundOn = true, voiceOn = false, previewSound = false, last = performance.now(), blinkT = 0;
+const screen = $('#screen'), phone = $('#phone'), cv = $('#world'), ctx = cv.getContext('2d');
+const IC = {
+  pin: '<svg viewBox="0 0 64 64"><path d="M32 6c-11 0-19 8-19 19 0 14 19 33 19 33s19-19 19-33c0-11-8-19-19-19z" fill="#fff"/><circle cx="32" cy="25" r="7.5" fill="#0b1020"/></svg>',
+  straight: '<svg viewBox="0 0 64 64"><path d="M32 6l17 19H38v33H26V25H15z" fill="#fff"/></svg>',
+  right: '<svg viewBox="0 0 64 64"><path d="M18 58V36c0-9 6-15 15-15h7V10l17 17-17 17V33h-7c-2 0-3 1-3 3v22z" fill="#5ac8fa"/></svg>',
+  auto: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="#5ac8fa" stroke-width="5"/><circle cx="32" cy="32" r="12" fill="#5ac8fa"/></svg>',
+  alert: '<svg viewBox="0 0 64 64"><path d="M14 32h36" stroke="#ff453a" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="32" r="8" fill="#ff453a"/><circle cx="52" cy="32" r="8" fill="#ff453a"/></svg>',
+  light: '<svg viewBox="0 0 64 64"><rect x="20" y="4" width="24" height="56" rx="8" fill="#2a303c"/><circle cx="32" cy="17" r="7" fill="#ff453a"/><circle cx="32" cy="32" r="7" fill="#4a4220"/><circle cx="32" cy="47" r="7" fill="#1d3a26"/></svg>',
+  green: '<svg viewBox="0 0 64 64"><rect x="20" y="4" width="24" height="56" rx="8" fill="#2a303c"/><circle cx="32" cy="17" r="7" fill="#4a1c1c"/><circle cx="32" cy="32" r="7" fill="#4a4220"/><circle cx="32" cy="47" r="7" fill="#30d158"/></svg>',
+  feet: '<svg viewBox="0 0 64 64"><ellipse cx="22" cy="34" rx="8" ry="15" fill="#ffcc4d"/><ellipse cx="42" cy="28" rx="8" ry="15" fill="#ffcc4d"/><path d="M8 58h48" stroke="#ffcc4d" stroke-width="4" stroke-linecap="round"/></svg>',
+  hand: '<svg viewBox="0 0 64 64"><rect x="6" y="28" width="52" height="10" rx="5" fill="#e9edf3"/><rect x="4" y="22" width="18" height="20" rx="9" fill="#fff"/><rect x="42" y="22" width="18" height="20" rx="9" fill="#fff"/></svg>',
+  warn: '<svg viewBox="0 0 64 64"><path d="M32 6l28 50H4z" fill="#ffcc4d"/><rect x="29" y="22" width="6" height="18" rx="3" fill="#2a2208"/><circle cx="32" cy="47" r="3.5" fill="#2a2208"/></svg>'
+};
+const KI = {
+  sigL: '<svg viewBox="0 0 24 24"><path d="M2 12l9-8v5h11v6H11v5z" fill="currentColor"/></svg>', sigR: '<svg viewBox="0 0 24 24"><path d="M22 12l-9-8v5H2v6h11v5z" fill="currentColor"/></svg>',
+  auto: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>',
+  grip: '<svg viewBox="0 0 24 24"><rect x="2" y="10" width="20" height="4" rx="2" fill="currentColor"/><rect x="1" y="7" width="6" height="10" rx="3" fill="currentColor"/><rect x="17" y="7" width="6" height="10" rx="3" fill="currentColor"/></svg>',
+  brake: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="7" y="10.5" width="10" height="3" rx="1.5" fill="currentColor"/></svg>',
+  go: '<svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="currentColor"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 6 6v5l2 3H4l2-3V9a6 6 0 0 1 6-6z" fill="currentColor"/><circle cx="12" cy="20" r="2" fill="currentColor"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/></svg>'
+};
+const KEYS = { phone: { k: 'U', t: 'U' }, auto: { k: 'A', t: 'A' }, grip: { k: 'G', t: 'G' }, bell: { k: 'B', t: 'B' }, sigL: { k: 'ArrowLeft', t: '←' }, go: { k: 'ArrowUp', t: '↑' }, brake: { k: 'ArrowDown', t: '↓' }, sigR: { k: 'ArrowRight', t: '→' } };
+$('#pgrid').innerHTML = [['phone', 'Tap phone', ''], ['auto', 'Auto', 'auto'], ['grip', 'Grip to take over', 'grip'], ['bell', 'Bell', ''], ['sigL', 'Signal left', 'sig'], ['go', 'Go', 'go'], ['brake', 'Brake', ''], ['sigR', 'Signal right', 'sig']].map(([a, l, c]) => `<button class="key ${c}" type="button" data-act="${a}" aria-keyshortcuts="${KEYS[a].k}"><span class="kb">${KEYS[a].t}</span>${KI[a]}${l}</button>`).join('');
+
+/* ---------------- sound and voice ---------------- */
+let AC = null, amb = null, tts = null, master = null, started = false, voiceEng = 'device', voiceRes = '', ttsTalk = false, spkN = 0, ttsMiss = 0;
+const audible = () => role === 'display' ? soundOn : role === 'control' ? previewSound : false;
+/* sound set: uisfx "glass" pack (bright, crystalline) and its "mechanical" relay clicks for the blinker. Audio is CC0 (uisfx.com). */
+const PACKS = [['soft', 'Soft'], ['dreamy', 'Dreamy'], ['cinematic', 'Cinematic'], ['scifi', 'Sci-fi'], ['zen', 'Zen'], ['glass', 'Glass']];   // CC0 uisfx packs
+const PICKS = { bell: { name: 'Bell', opts: [['classic', 'Bike bell'], ['ding', 'Single ding'], ['zen', 'Zen'], ['soft', 'Soft chime'], ['polite', 'Polite'], ['glass', 'Glass']] },   // bike bells made for lune; the rest CC0 (uisfx, akx Notifications)
+  unlock: { name: 'Unlock', opts: PACKS }, lock: { name: 'Lock', opts: PACKS },
+  buzz: { name: 'Phone buzz', opts: [['vibrate', 'Vibrate'], ['text', 'Text alert'], ['chord', 'Chord'], ['soft', 'Soft'], ['scifi', 'Sci-fi'], ['glass', 'Glass']] } };   // vibrate and text alert made for lune
+const sndPick = { bell: 'classic', unlock: 'soft', lock: 'soft', buzz: 'vibrate' };
+try { const v = JSON.parse(localStorage.getItem('luneSounds') || '{}'); for (const k in PICKS) if (PICKS[k].opts.some(o => o[0] === v[k])) sndPick[k] = v[k]; } catch (e) {}
+const sndFile = k => k === 'bell' ? 'bell-' + sndPick.bell : k === 'unlock' || k === 'ready' ? k + '-' + sndPick.unlock : k === 'lock' ? 'lock-' + sndPick.lock : k === 'buzz' ? 'buzz-' + sndPick.buzz : k;
+const SND = ['autoOn', 'autoOff', 'error', 'tick', 'tock', 'green', 'stopping', 'alarm', 'test'].concat(PICKS.bell.opts.map(o => 'bell-' + o[0]), PICKS.buzz.opts.map(o => 'buzz-' + o[0]), PACKS.flatMap(o => ['unlock-' + o[0], 'ready-' + o[0], 'lock-' + o[0]]));
+const SGAIN = { tick: .75, tock: .7, go: .6 };
+let bufs = {}, bufsAsked = false;
+function loadSounds() { if (bufsAsked || !AC) return; bufsAsked = true;
+  SND.forEach(k => fetch('snd/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then(buf => { bufs[k] = buf; }).catch(() => {})); }
+function playSample(k, force) { if (!audible() && !force) return true; const a = audio(); if (!a) return true; loadSounds(); const b = bufs[k]; if (!b) return false;
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = SGAIN[k] || 1; s.connect(g).connect(master || a.destination); s.start(); return true; }
+let silentEl = null;
+function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
+/* call from a tap: plays through the iPhone speaker even with the silent switch on */
+function unlockAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  audio(); ambient();
+  try { if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); } const pr = silentEl.play(); if (pr) pr.catch(() => {}); } catch (e) {}
+  try { if (role === 'display' && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+}
+function audio() {
+  if (!AC) {
+    if (role === 'display' && !started) return null;   // the phone makes its audio only after the Start tap, so iOS treats it as media
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+    if (AC) { const lim = AC.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .18;
+      master = AC.createGain(); master.gain.value = role === 'display' ? 2.6 : 1; master.connect(lim); lim.connect(AC.destination); loadSounds(); }
+  }
+  if (AC && AC.state !== 'running') { try { AC.resume(); } catch (e) {} }
+  return AC;
+}
+function tone(f, d, w = 0, type = 'sine', vol = .16) { if (!audible()) return; const a = audio(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + w; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .015); g.gain.exponentialRampToValueAtTime(.0008, t0 + d); o.connect(g).connect(master || a.destination); o.start(t0); o.stop(t0 + d + .05); }
+function ambient() { return;   // no engine or wind sound: it is an electric scooter
+  const a = audio(); if (!a || amb) return; const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = a.createBufferSource(); n.buffer = b; n.loop = true; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .6; const wg = a.createGain(); wg.gain.value = 0; n.connect(bp).connect(wg).connect(master || a.destination); n.start(); const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 80; const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; const mg = a.createGain(); mg.gain.value = 0; o.connect(lp).connect(mg).connect(master || a.destination); o.start(); amb = { wg, mg, o }; }
+function ambientSet() { if (!amb || !AC || !S) return; const on = audible() && S.power === 'on', k = on ? S.v / CRU : 0, t = AC.currentTime; amb.wg.gain.setTargetAtTime(.03 * k * k, t, .3); amb.mg.gain.setTargetAtTime(on ? .005 + .012 * k : 0, t, .3); amb.o.frequency.setTargetAtTime(70 + 55 * k, t, .3); }
+const SFX_OFF = ['go', 'route'];   // no sound for go, brake or setting a route
+/* vibration on the scooter phone: Android vibrates; iPhone uses Safari's switch haptic, which iOS may only allow right after a touch */
+let hapLabel = null;
+function haptic(n = 1) {
+  if (role !== 'display') return;
+  try { if (navigator.vibrate) { navigator.vibrate(n === 1 ? 35 : Array.from({ length: n * 2 - 1 }, (_, i) => i % 2 ? 70 : 45)); return; } } catch (e) {}
+  try { if (!hapLabel) { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.id = 'hapsw'; i.style.display = 'none'; hapLabel = document.createElement('label'); hapLabel.htmlFor = 'hapsw'; hapLabel.style.display = 'none'; document.body.append(i, hapLabel); }
+    for (let k = 0; k < n; k++) setTimeout(() => { try { hapLabel.click(); } catch (e) {} }, k * 110); } catch (e) {}
+}
+const HAP = { unlock: 2, bell: 2, tick: 1, alarm: 3, buzz: 3, test: 3, find: 3 };   // the laptop's Test phone sound (T) also tries a vibration
+function sfx(k) {
+  if (HAP[k]) haptic(HAP[k]);
+  if (SFX_OFF.includes(k)) return;
+  if (k === 'find') { [0, 650, 1300].forEach(w => setTimeout(() => playSample(sndFile('bell')) || tone(1760, .5, 0, 'sine', .14), w)); return; }
+  if (playSample(sndFile(k))) return;   // the synth tones below only play until the samples have loaded
+  if (k === 'unlock') { tone(784, .14); tone(1175, .26, .12); }
+  if (k === 'lock') { tone(1175, .14); tone(784, .26, .12); }
+  if (k === 'ready') { tone(523, .25); tone(659, .25, .08); tone(784, .4, .16); }
+  if (k === 'route') { tone(880, .12); tone(1320, .22, .1); }
+  if (k === 'autoOn') { tone(523, .18); tone(784, .18, .12); tone(1046, .38, .24); }
+  if (k === 'autoOff') { tone(1046, .16); tone(659, .3, .14); }
+  if (k === 'error') { tone(220, .22, 0, 'square', .08); tone(196, .25, .18, 'square', .08); }
+  if (k === 'tick') tone(2200, .025, 0, 'square', .05);
+  if (k === 'tock') tone(1600, .03, 0, 'square', .04);
+  if (k === 'bell') [0, .28].forEach(w => { tone(2637, .9, w, 'sine', .14); tone(3520, .6, w, 'sine', .07); });
+  if (k === 'green') { tone(1046, .35, 0, 'sine', .14); tone(1568, .45, .05, 'sine', .06); }
+  if (k === 'stopping') { tone(740, .2); tone(587, .32, .16); }
+  if (k === 'alarm') { tone(988, .12, 0, 'square', .13); tone(1318, .12, .14, 'square', .13); }
+  if (k === 'buzz') [0, .45].forEach(w => tone(170, .38, w, 'sawtooth', .1));
+  if (k === 'go') tone(440, .12, 0, 'triangle', .07);
+  if (k === 'test') [[523, 0], [659, .16], [784, .32], [1046, .48]].forEach(([f, w]) => { tone(f, .4, w, 'triangle', .35); tone(f * 2, .3, w, 'sine', .1); });
+}
+/* iPhone voice: the best English voice on the device, Premium or Enhanced first (Settings, Accessibility, Spoken Content, Voices) */
+let bestVoice = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
+  const sc = v => (/premium/i.test(v.name) ? 40 : /enhanced/i.test(v.name) ? 30 : 0) + (/^(Ava|Zoe|Samantha|Evan|Nathan|Allison|Susan|Joelle|Noelle|Tom)\b/i.test(v.name) ? 10 : 0) + (/en[-_]US/i.test(v.lang) ? 3 : 0) + (v.localService ? 1 : 0)
+    - (/(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)/i.test(v.name) ? 60 : 0);
+  vs.sort((a, b) => sc(b) - sc(a)); bestVoice = vs[0] || null; } catch (e) {} }
+if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+function speak(text) {
+  if (role !== 'display' || !soundOn || !voiceOn) return;
+  const id = ++spkN;
+  const fb = () => { try { const u = new SpeechSynthesisUtterance(text); u.volume = 1; if (bestVoice) { u.voice = bestVoice; u.lang = bestVoice.lang; } speechSynthesis.cancel(); speechSynthesis.speak(u); voiceRes = 'iphone'; } catch (e) { voiceRes = 'none'; } };
+  if (!tts || voiceEng === 'device') { fb(); return; }
+  let done = false; ttsTalk = false;
+  tts.speak(text, { voice: 'glassy' }).then(() => { done = true; voiceRes = 'claude'; ttsMiss = 0; }).catch(() => { if (!done && id === spkN) { done = true; fb(); } });
+  setTimeout(() => { if (done || id !== spkN) return; if (ttsTalk) { voiceRes = 'claude'; ttsMiss = 0; return; }
+    done = true; try { tts.stop(); } catch (e) {} fb(); if (++ttsMiss >= 2) voiceEng = 'device'; }, 2500);
+}
+
+/* ---------------- world drawing (same street and rider as the Figma screens) ---------------- */
+function poly(pts, col, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+function strip(X1, X2, col, a = 1, z1 = .6, z2 = 200) { poly([[px(X1, z2), py(0, z2)], [px(X2, z2), py(0, z2)], [px(X2, z1), py(0, z1)], [px(X1, z1), py(0, z1)]], col, a); }
+function rect(x, y, w, h, col, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; }
+function ell(cx, cy, rx, ry, col, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(.3, rx), Math.max(.3, ry), 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+function glow(cx, cy, r, col, a) { if (a <= 0 || r < .5) return; const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); ctx.globalAlpha = 1; }
+function rr(x, y, w, h, r, col, a = 1) { if (a <= 0 || w <= 0 || h <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); ctx.fill(); ctx.globalAlpha = 1; }
+const inI = (W, a, b) => S.inters.some(I => W > I.W + a && W < I.W + b);
+function car(c) {
+  const Z = c.W - CAMD; if (Z < .9 || Z > 36) return; const a = fade(Z) * (c.alpha ?? 1), w = G * .38 / Z, h = w * .62, cx = px(c.X, Z), by = py(0, Z);
+  ell(cx, by, w * .56, w * .09, '#000', .55 * a);
+  rr(cx - w * .46, by - h * .2, w * .16, h * .2, w * .03, '#0b0e16', a); rr(cx + w * .3, by - h * .2, w * .16, h * .2, w * .03, '#0b0e16', a);
+  poly([[cx - w * .36, by - h * .58], [cx + w * .36, by - h * .58], [cx + w * .27, by - h], [cx - w * .27, by - h]], '#b4bccc', .92 * a);
+  poly([[cx - w * .31, by - h * .62], [cx + w * .31, by - h * .62], [cx + w * .24, by - h * .94], [cx - w * .24, by - h * .94]], '#2a3142', a);
+  rr(cx - w / 2, by - h * .62, w, h * .48, w * .06, '#9aa3b5', .95 * a);
+  const tl = c.braking ? '#ff3b30' : '#b3261e';
+  rr(cx - w * .46, by - h * .52, w * .14, h * .1, w * .02, tl, a); rr(cx + w * .32, by - h * .52, w * .14, h * .1, w * .02, tl, a);
+  if (c.braking) { glow(cx - w * .39, by - h * .47, w * .22, 'rgba(255,59,48,.75)', a); glow(cx + w * .39, by - h * .47, w * .22, 'rgba(255,59,48,.75)', a); }
+  if (c.sig && blinkOn()) glow(cx + c.sig * w * .4, by - h * .47, w * .25, 'rgba(255,176,32,.95)', a);
+  rr(cx - w * .12, by - h * .36, w * .24, h * .1, 2, '#e6ecf2', .8 * a);
+}
+function nina() {
+  if (S.mode === 'auto' && !S.alert) glow(303, 632, 70, 'rgba(90,200,250,.7)', .5);
+  ell(303.5, 636, 42, 6, '#000', .5);
+  rr(294, 575, 19, 61, 9, '#fff');
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(285, 548); ctx.lineTo(259, 558); ctx.moveTo(322, 548); ctx.lineTo(348, 558); ctx.stroke();
+  rr(280, 534, 47, 64, 16, '#fff'); rr(250, 553, 107, 10, 5, '#fff'); ell(303.5, 514, 21, 21, '#fff');
+  const brake = S.braking && S.v > .1; glow(303.5, 628, brake ? 24 : 14, 'rgba(255,69,58,.9)', 1); ell(303.5, 628, 3.5, 3.5, brake ? '#ff8a82' : '#ff6b61');
+  const sg = effSig(); if (sg && blinkOn()) { const gx = sg > 0 ? 356 : 251; glow(gx, 558, 24, 'rgba(255,176,32,.95)', 1); ell(gx, 558, 5, 5, '#ffd27a'); }
+  if (S.bellT > 0) { ctx.strokeStyle = 'rgba(255,204,77,' + S.bellT.toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(303.5, 545, 40 + (1 - S.bellT) * 90, 0, 7); ctx.stroke(); }
+}
+function lanePath() {
+  const t = S.turnI && !S.turnI.cancel ? S.turnI : null, red = nextRed();
+  const zEnd = t ? t.W + .45 - CAMD : red ? red.stopW - CAMD : 200;
+  const L = [], Rt = [], xc = .2825, hw = .2475;
+  const add = (x, z, nx, nz) => { L.push([x - nx * hw, z - nz * hw]); Rt.push([x + nx * hw, z + nz * hw]); };
+  const zs = [.6, 1, 1.5, 2.2, 3, 4, 5.5, 7.5, 10, 14, 20, 30, 50, 90, 200].filter(z => z < zEnd); zs.push(zEnd);
+  zs.forEach(z => add(xc, z, 1, 0));
+  if (t) { const R = .7, cz = zEnd, cx0 = xc + R; for (let k = 1; k <= 10; k++) { const th = k / 10 * Math.PI / 2; add(cx0 - R * Math.cos(th), cz + R * Math.sin(th), Math.cos(th), -Math.sin(th)); } for (const x of [1.2, 1.8, 2.6, 4]) add(x, cz + R, 0, -1); }
+  return { L, Rt };
+}
+function drawLane() {
+  if (S.mode !== 'auto' || S.alert || S.power !== 'on') return;
+  const { L, Rt } = lanePath(); const P = q => [px(q[0], Math.max(.35, q[1])), py(0, Math.max(.35, q[1]))];
+  poly([...L.map(P), ...Rt.slice().reverse().map(P)], '#5ac8fa', .16);
+  for (const side of [L, Rt]) { ctx.strokeStyle = 'rgba(90,200,250,.75)'; ctx.lineWidth = 3; ctx.beginPath(); side.map(P).forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+}
+function drawWorld(D, withNina) {
+  CAMD = D;
+  rect(0, 0, VW, VH, '#070b17'); rect(0, HY, VW, VH - HY, '#0a0f1d');
+  for (const s of [-1, 1]) { const X = s * 1.15, xe = s < 0 ? -40 : VW + 40, Zc = Math.max(.4, G * Math.abs(X - CAMX) / Math.abs(xe - VX)); poly([[px(X, 200), py(4, 200)], [px(X, 200), py(0, 200)], [xe, py(0, Zc)], [xe, py(4, Zc)]], '#141c35'); }
+  strip(-1.15, -.6, '#161d31'); strip(.6, 1.15, '#161d31'); strip(-.6, .6, '#353b4c');
+  strip(-.625, -.6, '#5a647e'); strip(.6, .625, '#5a647e'); strip(-.55, -.535, '#afc0de', .35); strip(.535, .55, '#afc0de', .35);
+  const fg = ctx.createLinearGradient(0, HY - 110, 0, HY + 120); fg.addColorStop(0, 'rgba(9,14,31,1)'); fg.addColorStop(.34, 'rgba(9,14,31,.96)'); fg.addColorStop(.6, 'rgba(9,14,31,.55)'); fg.addColorStop(1, 'rgba(9,14,31,0)'); ctx.fillStyle = fg; ctx.fillRect(0, HY - 110, VW, 230);
+  for (let m = Math.floor((D + 7) / 3.2); m <= Math.ceil((D + 30) / 3.2); m++) { const W = m * 3.2, Z = W - D; if (Z < 7.5 || Z > 30 || inI(W, -.5, 1.8)) continue; for (const s of [-1, 1]) { const x = px(s * 1.15, Z); rect(x - G * .006 / Z, py(4, Z), G * .012 / Z, py(0, Z) - py(4, Z), '#0b1122', cl((30 - Z) / 8, 0, 1)); } }
+  for (const I of S.inters) {
+    const Zn = I.W - D, Zf = I.W + 1.4 - D;
+    if (Zf > 1 && Zn < 36) { const zn = Math.max(Zn, .7), cx = x => cl(x, -60, VW + 60);
+      for (const s of [-1, 1]) { const xa = cx(px(s * 1.15, zn)), xb = px(s * 1.15, Zf), x = Math.min(xa, xb), w = Math.abs(xb - xa); rect(x, -10, w, py(0, Zf) + 10, '#070b17'); rect(x, py(4, Zf), w, py(0, Zf) - py(4, Zf), '#1b2442'); }
+      const xl = cx(px(-1.15, zn)), xr = cx(px(1.15, zn)); rect(xl, py(0, Zf), xr - xl, py(0, zn) - py(0, Zf), '#353b4c'); }
+    const Z1 = I.W - .75 - D, Z2 = I.W - .35 - D;
+    if (Z2 > .9 && Z1 < 36) { const z1 = Math.max(Z1, .8), Zm = (z1 + Z2) / 2; for (let k = 0; k < 8; k++) { const X1 = -.56 + k * .145; rect(px(X1, Zm), py(0, Z2), px(X1 + .075, Zm) - px(X1, Zm), py(0, z1) - py(0, Z2), '#dde4f2', .7 * fade(Z1)); } }
+    const S1 = I.stopW - D, S2 = S1 + .08;
+    if (S2 > .9 && S1 < 36) { const s1 = Math.max(S1, .8), red = S.mode === 'auto' && I.light === 'red', xa = cl(px(-.6, s1), -60, VW + 60), xb = cl(px(.6, s1), -60, VW + 60); rect(xa, py(0, S2), xb - xa, Math.max(1.5, py(0, s1) - py(0, S2)), red ? '#ff453a' : '#e8edf7', .85 * fade(S1)); }
+  }
+  for (let m = Math.floor((D + 3) / .8); m <= Math.ceil((D + 14) / .8); m++) { const W = m * .8, Z = W - D; if (Z < 3.6 || Z > 14 || inI(W, -.4, 1.6)) continue; const h = Math.max(1, G * .03 / (Z * Z)); for (const s of [-1, 1]) { const xa = px(s * .625, Z), xb = px(s * 1.15, Z); rect(Math.min(xa, xb), py(0, Z) - h / 2, Math.abs(xb - xa), h, '#262f46', cl((14 - Z) / 3, 0, 1)); } }
+  for (let m = Math.floor((D + .4) / 1.6); m <= Math.ceil((D + 34) / 1.6); m++) { const W = m * 1.6 + .4, Z = W - D; if (Z < .9 || Z > 34 || inI(W, -1.05, 1.45)) continue; poly([[px(-.013, Z), py(0, Z)], [px(.013, Z), py(0, Z)], [px(.013, Z + .6), py(0, Z + .6)], [px(-.013, Z + .6), py(0, Z + .6)]], '#c9d5ea', .55 * fade(Z)); }
+  drawLane();
+  for (const I of S.inters) for (const X of [.66, -.66]) { const Z = I.W + 1.55 - D; if (Z < .9 || Z > 36) continue; const a = fade(Z), cx = px(X, Z), pw = G * .035 / Z, bw = G * .14 / Z, lt = I.light;
+    rect(cx - pw / 2, py(.72, Z), pw, py(0, Z) - py(.72, Z), '#4a5576', a); rr(cx - bw / 2, py(1.14, Z), bw, py(.66, Z) - py(1.14, Z), G * .025 / Z, '#232838', a);
+    ell(cx, py(1.04, Z), G * .045 / Z, G * .045 / Z, lt === 'red' ? '#ff453a' : '#4a1c1c', a); ell(cx, py(.9, Z), G * .045 / Z, G * .045 / Z, '#3d3518', a); ell(cx, py(.76, Z), G * .045 / Z, G * .045 / Z, lt === 'green' ? '#30d158' : '#173322', a);
+    glow(cx, py(lt === 'red' ? 1.04 : .76, Z), G * .17 / Z, lt === 'red' ? 'rgba(255,69,58,.85)' : 'rgba(48,209,88,.85)', .6 * a); }
+  const cars = S.cars.slice().sort((a, b) => b.W - a.W);
+  cars.filter(c => c.W - D >= NZ).forEach(car); if (withNina) nina(); cars.filter(c => c.W - D < NZ).forEach(car);
+}
+
+/* ---------------- scooter phone: a lo-fi navigation map, tilted like Apple Maps and Google Maps when driving ---------------- */
+const MAP = { puckY: 617, top: 168 };
+const MP = { G: 870, h: 42, z0: 51, lat: 5.6, HY: -100, cx: 196.5, camx: .2825 * 5.6 };   // map camera: height, distance to the scooter, road widening
+const MAPB = { gb: -12, gf: 150 };
+const STREETS = ['Murray Ave', 'Shady Ave', 'Beechwood Blvd', 'Negley Ave', 'Bellefield Ave', 'Craig St'];
+const hsh = (n, s) => { const x = Math.sin(n * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+const NINAX = .2825;
+const mP = (X, gz, Y = 0) => { const Z = Math.max(.6, MP.z0 + gz); return [MP.cx + MP.G * (X * MP.lat - MP.camx) / Z, MP.HY + MP.G * (MP.h - Y) / Z]; };
+const fogA = gz => cl(1 - (gz - 75) / 70, 0, 1);
+function gq(x1, x2, g1, g2, col, a = 1) { if (g2 < MAPB.gb - 2 || g1 > MAPB.gf) return; g1 = Math.max(g1, MAPB.gb - 2); g2 = Math.min(g2, MAPB.gf); poly([mP(x1, g2), mP(x2, g2), mP(x2, g1), mP(x1, g1)], col, a); }
+function box(x1, x2, g1, g2, ht, top, front, side, a = 1) {
+  if (g2 < MAPB.gb - 4 || g1 > MAPB.gf || a <= 0) return;
+  const xs = (x1 + x2) / 2 * MP.lat > MP.camx ? x1 : x2;
+  poly([mP(xs, g1), mP(xs, g2), mP(xs, g2, ht), mP(xs, g1, ht)], side, a);
+  poly([mP(x1, g1), mP(x2, g1), mP(x2, g1, ht), mP(x1, g1, ht)], front, a);
+  poly([mP(x1, g2, ht), mP(x2, g2, ht), mP(x2, g1, ht), mP(x1, g1, ht)], top, a);
+}
+function ribbon(pts, half, col, a = 1) {   // a band on the ground through pts ([X, gz]); half width in road units
+  const L = [], Rt = [];
+  for (let i = 0; i < pts.length; i++) { const o = pts[Math.max(i - 1, 0)], q = pts[Math.min(i + 1, pts.length - 1)], p = pts[i];
+    let dx = (q[0] - o[0]) * MP.lat, dz = q[1] - o[1]; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
+    L.push(mP(p[0] - dz * half, Math.min(MAPB.gf, p[1] + dx * half * MP.lat))); Rt.push(mP(p[0] + dz * half, Math.min(MAPB.gf, p[1] - dx * half * MP.lat))); }
+  poly([...L, ...Rt.reverse()], col, a);
+}
+function tag(x, y, text, s, bg, fg) { ctx.font = `700 ${Math.round(12 * s)}px Inter,-apple-system,system-ui,sans-serif`; const w = ctx.measureText(text).width + 18 * s; rr(x - w / 2, y - 12 * s, w, 24 * s, 12 * s, bg); ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + .5); }
+function drawMap() {
+  const W0 = S.D + NZ, rel = w => w - W0, nearI = w => S.inters.some(I => w > I.W - 1.5 && w < I.W + 2.3);
+  const wB = W0 + MAPB.gb - 3, wF = W0 + MAPB.gf;
+  rect(0, 0, VW, VH, '#0d1322');
+  // streets: parallel streets and cross streets, then the main road with sidewalks
+  for (const s of [-1, 1]) gq(s < 0 ? -3.1 : 2.75, s < 0 ? -2.75 : 3.1, rel(wB), rel(wF), '#222b44');
+  for (const s of [-1, 1]) gq(s < 0 ? -6.2 : 5.85, s < 0 ? -5.85 : 6.2, rel(wB), rel(wF), '#1d2539');
+  for (const I of S.inters) gq(-14, 14, rel(I.W - .2), rel(I.W + 1.75), '#262f48', fogA(rel(I.W)));
+  gq(-.8, .8, rel(wB), rel(wF), '#1a2236'); gq(-.6, .6, rel(wB), rel(wF), '#2b3452');
+  for (let m = Math.floor(wB / 1.6); m <= Math.ceil(wF / 1.6); m++) { const w = m * 1.6; if (nearI(w) || nearI(w + .6)) continue; gq(-.018, .018, rel(w), rel(w + .6), '#5d6986', fogA(rel(w))); }
+  for (const I of S.inters) { if (rel(I.W) > MAPB.gf || rel(I.W) < MAPB.gb - 3) continue; const fa = fogA(rel(I.W));
+    for (let k = 0; k < 8; k++) gq(-.56 + k * .145, -.485 + k * .145, rel(I.W - .75), rel(I.W - .35), '#8f9ab3', .5 * fa);
+    gq(.02, .58, rel(I.stopW - .05), rel(I.stopW + .05), S.mode === 'auto' && I.light === 'red' ? '#ff453a' : '#dfe6f3', .9 * fa); }
+  // route: a dim grey line leading the way to the destination
+  const t = S.turnI && !S.turnI.cancel ? S.turnI : null;
+  if (S.route && S.power === 'on') { const pts = [[NINAX, -2], [NINAX, MAPB.gf]]; ribbon(pts, .13, 'rgba(4,8,18,.55)'); ribbon(pts, .085, '#c4ccdb', .55); }
+  // lune's own plan while it drives: sky blue, up to the next stop or the turn it wants to make
+  if (S.power === 'on' && S.mode === 'auto' && !S.alert) {
+    const red = nextRed(); let pts = [[NINAX, 0]];
+    if (t) { const gc = rel(t.W + .78), Rg = 2.6, Rx = Rg / MP.lat; pts.push([NINAX, gc - Rg]); for (let k = 1; k <= 10; k++) { const th = k / 10 * Math.PI / 2; pts.push([NINAX + Rx * (1 - Math.cos(th)), gc - Rg + Rg * Math.sin(th)]); } pts.push([14, gc]); }
+    else pts.push([NINAX, red ? Math.max(.2, rel(red.stopW) - .1) : 34]);
+    if (pts[pts.length - 1][1] > .25 || t) { ribbon(pts, .2, 'rgba(90,200,250,.18)'); ribbon(pts, .085, '#5ac8fa', .95); }
+  }
+  // buildings in three rows each side, raised like Apple Maps, with the odd park
+  const rows = [[.9, 4.2, .8, .6], [3.3, 6.3, 1.1, 1], [6.4, 8.4, 1.6, 1.2]], lots = [];
+  rows.forEach(([x0, L, d0, dv], r) => { for (let m = Math.floor(wB / L) - 1; m <= Math.ceil(wF / L); m++) for (const s of [-1, 1]) {
+    const w1 = m * L + .35 + hsh(m, s + r * 5) * .4, w2 = (m + 1) * L - .35 - hsh(m + 3, s + r * 5) * .5;
+    if (nearI(w1) || nearI(w2) || S.inters.some(I => I.W > w1 && I.W < w2)) continue;
+    const dep = d0 + hsh(m, s + 9 + r) * dv; lots.push({ w1, w2, xa: s > 0 ? x0 : -x0 - dep, xb: s > 0 ? x0 + dep : -x0, park: r > 0 && hsh(m, s + 21 + r) < .14, ht: .9 + hsh(m, s + 13 + r) * (r ? 3.6 : 2.4) }); } });
+  lots.sort((a, b) => b.w1 - a.w1);
+  for (const o of lots) { const fa = fogA(rel(o.w1)); if (o.park) gq(o.xa, o.xb, rel(o.w1), rel(o.w2), '#15291f', fa); else box(o.xa, o.xb, rel(o.w1), rel(o.w2), o.ht, '#20283f', '#121828', '#171e32', fa); }
+  // cars, kept simple
+  for (const c of S.cars.slice().sort((a, b) => b.W - a.W)) { const g1 = rel(c.W), g2 = g1 + 1.8; if (g2 < MAPB.gb || g1 > MAPB.gf) continue;
+    box(c.X - .15, c.X + .15, g1, g2, 1.1, '#c6cdda', '#7f889b', '#9aa3b6');
+    gq(c.X - .12, c.X + .12, g2 - .7, g2 - .35, '#3a4357');
+    if (c.braking) { const [bx, by] = mP(c.X, g1, .6); glow(bx, by, 16, 'rgba(255,59,48,.85)', 1); }
+    if (c.sig && blinkOn()) { const [sx2, sy2] = mP(c.X + c.sig * .16, g2 - .2, .7); glow(sx2, sy2, 11, 'rgba(255,176,32,.95)', 1); } }
+  // traffic lights on the scooter's corner
+  for (const I of S.inters) { const g = rel(I.W - .45); if (g < MAPB.gb || g > MAPB.gf) continue; const [x, y] = mP(.72, g), s = cl(MP.z0 / (MP.z0 + g), .4, 1.25), fa = fogA(g), green = I.light === 'green';
+    rect(x - 1 * s, y - 14 * s, 2 * s, 14 * s, '#4a5576', fa); rr(x - 7 * s, y - 42 * s, 14 * s, 30 * s, 6 * s, '#0b0f18', fa);
+    glow(x, green ? y - 20 * s : y - 34 * s, 16 * s, green ? 'rgba(48,209,88,.85)' : 'rgba(255,69,58,.85)', .9 * fa);
+    ell(x, y - 34 * s, 4.2 * s, 4.2 * s, green ? '#4a1c1c' : '#ff453a', fa); ell(x, y - 20 * s, 4.2 * s, 4.2 * s, green ? '#30d158' : '#173322', fa); }
+  // street names and the destination straight ahead during the wrong turn
+  ctx.textBaseline = 'middle';
+  for (const I of S.inters) { const g = rel(I.W + .78); if (g < 2 || g > 90) continue; const [x, y] = mP(1.25, g), s = cl(MP.z0 / (MP.z0 + g), .55, 1.1); if (y < MAP.top + 6) continue;
+    ctx.font = `600 ${Math.round(12 * s)}px Inter,-apple-system,system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(174,184,205,' + (.9 * fogA(g)).toFixed(2) + ')'; ctx.fillText(I === S.turnI ? 'Wightman St' : STREETS[Math.abs(Math.round(I.W / 17)) % STREETS.length], x, y); }
+  if (t && S.route) { const g = Math.min(rel(t.W) + 16, 70), [x, y] = mP(NINAX, g), s = cl(MP.z0 / (MP.z0 + g), .6, 1); if (y > MAP.top + 14) tag(x, y, S.route.name, s, '#e8edf5', '#0d1322'); }
+  // sky fade behind the banner
+  const sk = ctx.createLinearGradient(0, 0, 0, MAP.top + 30); sk.addColorStop(0, 'rgba(7,10,20,1)'); sk.addColorStop(1, 'rgba(7,10,20,0)'); ctx.fillStyle = sk; ctx.fillRect(0, 0, VW, MAP.top + 30);
+  // the scooter
+  const ux = MP.cx, pY = MAP.puckY, sg = effSig(), pc = S.alert ? '#ff453a' : S.mode === 'auto' ? '#5ac8fa' : '#2f86ff';
+  glow(ux, pY, 46, S.alert ? 'rgba(255,69,58,.55)' : S.mode === 'auto' ? 'rgba(90,200,250,.45)' : 'rgba(47,134,255,.35)', 1);
+  if (S.braking && S.v > .1) glow(ux, pY + 14, 16, 'rgba(255,69,58,.9)', 1);
+  if (sg && blinkOn()) glow(ux + sg * 19, pY, 15, 'rgba(255,176,32,.95)', 1);
+  ell(ux, pY + 2, 17, 17, '#000', .35); ell(ux, pY, 16, 16, '#fff'); ell(ux, pY, 12.5, 12.5, pc);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(ux, pY - 8); ctx.lineTo(ux + 6.5, pY + 6); ctx.lineTo(ux, pY + 3); ctx.lineTo(ux - 6.5, pY + 6); ctx.closePath(); ctx.fill();
+  if (S.bellT > 0) { ctx.strokeStyle = 'rgba(255,204,77,' + S.bellT.toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ux, pY, 22 + (1 - S.bellT) * 70, 0, 7); ctx.stroke(); }
+  tag(ux, pY + 36, 'Forbes Ave', 1, 'rgba(22,28,44,.92)', '#c9d3e8');
+}
+
+/* ---------------- fourth screen: what the rider sees, lo-fi, first person ---------------- */
+function drawView() {
+  CAMX = NINAX; CAMH = .62;
+  drawWorld(S.D + NZ - .45, false);
+  const w = VW, h = VH, cx = w / 2, u = Math.min(w, h * 1.6), by = h - u * .07, span = u * .56, sg = S.power === 'on' ? effSig() : 0;
+  if (S.alert && blinkOn()) { const g = ctx.createRadialGradient(cx, h / 2, Math.min(w, h) * .35, cx, h / 2, Math.max(w, h) * .75); g.addColorStop(0, 'rgba(255,69,58,0)'); g.addColorStop(1, 'rgba(255,69,58,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+  rr(cx - u * .018, by - u * .02, u * .036, h - by + u * .04, u * .01, '#0d1018');
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#1b202c'; ctx.lineWidth = u * .022; ctx.beginPath(); ctx.moveTo(cx - span / 2, by + u * .012); ctx.quadraticCurveTo(cx, by - u * .03, cx + span / 2, by + u * .012); ctx.stroke();
+  for (const s of [-1, 1]) { ctx.strokeStyle = '#07090e'; ctx.lineWidth = u * .034; ctx.beginPath(); ctx.moveTo(cx + s * span * .36, by + u * .004); ctx.lineTo(cx + s * span * .5, by + u * .012); ctx.stroke();
+    if (sg === s && blinkOn()) { glow(cx + s * span * .52, by + u * .012, u * .03, 'rgba(255,176,32,.95)', 1); ell(cx + s * span * .52, by + u * .012, u * .006, u * .006, '#ffd27a'); } }
+  if (S.bellT > 0) { ctx.strokeStyle = 'rgba(255,204,77,' + S.bellT.toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx - span * .3, by, u * .02 + (1 - S.bellT) * u * .06, 0, 7); ctx.stroke(); }
+  // the phone on the stem, showing the same mode colours as the scooter phone
+  const ph = u * .16, pw = ph * .5, x0 = cx - pw / 2, y0 = by - ph * .78, red = nextRed(), lockm = S.power !== 'on';
+  const mcol = lockm ? '#2a3142' : S.alert ? (blinkOn() ? '#ff453a' : '#7a1d18') : S.mode === 'auto' ? (red && red.stopW - (S.D + NZ) < 14 ? '#ffcc4d' : '#5ac8fa') : 'rgba(255,255,255,.35)';
+  glow(cx, y0 + ph / 2, ph * .7, S.alert ? 'rgba(255,69,58,.35)' : S.mode === 'auto' && !lockm ? 'rgba(90,200,250,.3)' : 'rgba(0,0,0,0)', 1);
+  rr(x0 - 3, y0 - 3, pw + 6, ph + 6, pw * .2, '#000'); rr(x0, y0, pw, ph, pw * .17, '#05070d');
+  ctx.strokeStyle = mcol; ctx.lineWidth = Math.max(2, pw * .035); ctx.beginPath(); ctx.roundRect(x0 + 2, y0 + 2, pw - 4, ph - 4, pw * .15); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  if (lockm) { ctx.font = `500 ${pw * .2}px Inter,-apple-system,system-ui,sans-serif`; ctx.fillText('lune', cx, y0 + ph * .5); }
+  else { const title = S.alert ? 'Take over' : S.mode === 'auto' ? (red && red.stopW - (S.D + NZ) < 14 ? 'Red light' : 'Auto on') : S.route ? S.route.name : 'Manual';
+    ctx.font = `700 ${pw * .14}px Inter,-apple-system,system-ui,sans-serif`; ctx.fillText(title, cx, y0 + ph * .2);
+    ctx.font = `700 ${pw * .36}px Inter,-apple-system,system-ui,sans-serif`; ctx.fillText(String(Math.round(S.v * MPH)), cx, y0 + ph * .62);
+    ctx.font = `600 ${pw * .11}px Inter,-apple-system,system-ui,sans-serif`; ctx.fillStyle = '#c9d3e8'; ctx.fillText('mph', cx, y0 + ph * .82); }
+}
+const blinkOn = () => (blinkT % .8) < .42;
+const effSig = () => S.mode === 'auto' ? S.autoSig : S.signal;
+
+/* ---------------- simulation ---------------- */
+function rnd() { S.seed = S.seed * 16807 % 2147483647; return (S.seed - 1) / 2147483646; }
+function newSim(sc) { const s = { sc: sc.id, D: 0, v: 0, mt: 0, mode: 'manual', power: 'on', route: null, signal: 0, autoSig: 0, autoT: 0, cars: [], inters: [], inter: null, interK: 0, lanes: [-.29], alert: null, emerg: null, turnI: null, flags: {}, step: 0, ref: performance.now(), log: [], msg: null, lock: 'asleep', lockT: 0, bellT: 0, spawnT: 1.5, braking: false, ack: 0, seed: 4242 }; sc.setup(s); return s; }
+function start(id) { scn = SCENARIOS.find(s => s.id === id) || SCENARIOS[0]; S = newSim(scn); shown = {}; panelKey = ''; }
+function say(kind, title, sub, icon, secs = 2.4) { S.msg = { kind, title, sub, icon, until: performance.now() + secs * 1000 }; }
+function nextRed() { let b = null; for (const I of S.inters) if (I.light === 'red' && !I.cancel && I.stopW > S.D + NZ - .3 && I.stopW - S.D < 30 && (!b || I.stopW < b.stopW)) b = I; return b; }
+function obstacle() { let b = null; for (const c of S.cars) if (c.X + .19 > .02 && c.W > S.D + NZ - .5) if (!b || c.W < b.W) b = c; return b; }
+function addInter(W, kind) { const I = { W, kind, light: 'red', stopW: W - .98, t: 0, said: false }; S.inters.push(I); return I; }
+function setGreen(I) { if (I.light === 'green') return; I.light = 'green'; const near = Math.abs(I.stopW - (S.D + NZ)) < 4; if (S.v < .2 && near && S.power === 'on') { sfx('green'); say('ok', 'Green light', S.mode === 'auto' ? 'lune is going' : 'Ride on when ready', 'green', 2); if (S.mode === 'auto' && S.sc === 'regular') S.flags.greenGo = true; } }
+function engageAuto() {
+  if (S.power !== 'on') { sfx('error'); return; }
+  if (!S.route) { sfx('error'); say('warn', 'Pick a place', 'Choose a place in the lune app', 'warn', 2.6); speak('Pick a destination first.'); return; }
+  if (S.alert || S.mode === 'auto') return;
+  S.mode = 'auto'; S.signal = 0; S.autoT = 0; pulse(); sfx('autoOn'); speak('Auto on.');
+  if (S.sc === 'emergency' && !S.cars.some(c => c.kind === 'cut')) S.cars.push({ kind: 'cut', X: -.29, W: S.D + 2, v: S.v + 1.2 });
+}
+function takeOver(brake) {
+  if (S.mode !== 'auto') { if (brake) S.mt = 0; return; }
+  const wasAlert = !!S.alert; S.alert = null; S.mode = 'manual'; S.autoSig = 0; if (S.turnI) S.turnI.cancel = true;
+  S.mt = brake || wasAlert || S.v < .3 ? 0 : CRU;
+  sfx('autoOff'); speak(wasAlert ? 'You’re in control.' : 'Manual.'); say('plain', 'Manual', 'You’re in control', 'hand', 2.2);
+}
+function cmd(act, arg, force) {
+  if (act === 'scenario') { start(arg); return; } if (act === 'restart') { start(scn.id); return; }
+  if (act === 'timer') { S.ref = performance.now(); return; }
+  if (act === 'sound') { soundOn = !!arg; if (!soundOn) try { speechSynthesis.cancel(); tts && tts.stop(); } catch (e) {} return; }
+  if (act === 'voice') { voiceOn = !!arg; return; }
+  if (act === 'pickSound') { const [kind, id] = String(arg).split(':'), P = PICKS[kind]; if (P && P.opts.some(o => o[0] === id)) { sndPick[kind] = id; try { localStorage.setItem('luneSounds', JSON.stringify(sndPick)); } catch (e) {} if (role === 'control') { audio(); playSample(sndFile(kind), true); } else sfx(kind); } return; }
+  if (act === 'voiceEngine') { voiceEng = arg === 'device' ? 'device' : 'claude'; ttsMiss = 0; return; }
+  if (act === 'test') { sfx('test'); speak('Sound check. This is lune.'); return; }
+  if (act === 'phone') { if (S.power === 'locked') { S.power = 'unlocking'; S.lock = 'tap'; S.lockT = 0; sfx('unlock'); } else if ((S.power === 'on' || S.power === 'ready') && S.v < .1 && S.mode === 'manual') { S.power = 'locked'; S.lock = 'locked'; S.route = null; sfx('lock'); } return; }
+  if (act === 'bell') { sfx('bell'); S.bellT = 1; return; }
+  if (act === 'event') { doEvent(arg, true); return; }
+  if (act === 'go' && S.power === 'ready') { S.power = 'on'; }
+  if (S.power !== 'on') { sfx('error'); return; }
+  if (act === 'auto') engageAuto();
+  if (act === 'grip') takeOver(false);
+  if (act === 'brake') { if (S.mode === 'auto') takeOver(true); else S.mt = 0; }
+  if (act === 'go' && S.mode === 'manual') { S.mt = CRU; sfx('go'); }
+  if (act === 'sigL' && S.mode === 'manual') S.signal = S.signal === -1 ? 0 : -1;
+  if (act === 'sigR' && S.mode === 'manual') S.signal = S.signal === 1 ? 0 : 1;
+}
+function setRoute(place, quiet) {
+  const id = PLACES[place] ? place : 'home'; if (S.route && S.route.place === id) return;
+  S.route = mkRoute(id); if (S.power === 'ready') { S.power = 'on'; S.lock = 'ready'; }
+  if (!quiet) { sfx('route'); speak('Route to ' + S.route.name + '.'); }
+}
+function doEvent(id, force) {
+  const ev = scn.events.find(e => e.id === id); if (!ev || (!force && !ev.when(S)) || (ev.needs && !ev.needs(S))) return;
+  if (id === 'route') { if (S.route) return; if (S.power !== 'on') { S.power = 'on'; S.lock = 'ready'; } setRoute('home'); }
+  if (id === 'approach') { if (S.turnI) { const old = S.turnI; S.inters = S.inters.filter(I => I !== old); } S.turnI = addInter(S.D + NZ + 20, 'turn'); S.ref = performance.now(); }
+  if (id === 'buzz') { S.flags.buzz = true; sfx('buzz'); S.ref = performance.now(); }
+  if (id === 'emergency') {
+    if (S.pendEmerg) return;
+    if (S.emerg) { const old = S.emerg.car; S.cars = S.cars.filter(c => c !== old); S.emerg = null; }   // replay: the last car is gone
+    let c = S.cars.find(c => c.kind === 'cut'); if (!c) { c = { kind: 'cut', X: -.29, W: S.D + 3.6, v: S.v + 1.2 }; S.cars.push(c); }
+    if (c.W < S.D + 3.6) c.W = S.D + 3.6;
+    S.pendEmerg = { t: 1.2, car: c };   // the car rides up in the next lane first, then cuts in
+  }
+
+}
+/* taps in the visitor's lune app */
+const APP_SAFE = ['unlock', 'lock', 'dest', 'bell', 'ring', 'flash'];
+const appLabel = (act, arg) => act === 'unlock' ? 'Unlock' : act === 'lock' ? 'Lock' : act === 'bell' || act === 'ring' ? 'Find, ring' : act === 'flash' ? 'Find, flash lights' : 'Set ' + (PLACES[arg] ? PLACES[arg].name : 'Home');
+function appCmd(act, arg) {
+  if (!S || !APP_SAFE.includes(act)) return;
+  if (act === 'unlock') { if (S.power === 'locked') cmd('phone'); return; }
+  if (act === 'lock') { if ((S.power === 'on' || S.power === 'ready') && S.v < .1 && S.mode === 'manual') { const r = S.route; cmd('phone'); S.route = r; } return; }
+  if (act === 'dest') { setRoute(arg); return; }
+  if (act === 'bell') { sfx('bell'); S.bellT = 1; }
+  if (act === 'ring') { S.findT = 3.2; sfx('find'); }   // Find scooter: the scooter rings and shows where it is
+  if (act === 'flash') { S.flashT = 2.6; haptic(1); }   // Find scooter: lights flash
+}
+function physics(dt) {
+  const s = S;
+  if (s.power === 'unlocking') { s.lockT += dt; if (s.lockT > .6) s.lock = 'unlocked'; if (s.lockT > 1.9) { s.lock = 'ready'; s.power = 'ready'; s.readyT = 0; sfx('ready'); speak(s.route ? 'Unlocked. Route to ' + s.route.name + '.' : 'Unlocked.'); } }
+  if (s.power === 'ready' && s.route) { s.readyT = (s.readyT || 0) + dt; if (s.readyT > 1.2) { s.power = 'on'; s.lock = 'ready'; } }
+  if (s.power === 'locked' && s.lock !== 'locked') { s.lockT += dt; s.lock = s.lockT < .7 ? 'asleep' : s.lockT < 1.5 ? 'moon' : 'locked'; }
+  if (s.inter) { const p = s.inter, own = s.inters.filter(I => I.kind !== 'turn'); let lastW = own.length ? Math.max(...own.map(I => I.W)) : p.start - p.every; while (lastW < s.D + 80) { lastW += p.every; addInter(lastW, p.kinds[s.interK % p.kinds.length]); s.interK++; } }
+  for (const I of s.inters) {
+    if (I.light !== 'red') continue; const d = I.stopW - (s.D + NZ);
+    if (I.kind === 'go' && d < 20) setGreen(I);
+    if (I.kind === 'stop') { if (s.v < .12 && d < 2.5 && d > -.5) I.t += dt; else I.t = 0; if (I.t > 2.6) setGreen(I); if (s.mode === 'manual' && s.v > .8 && d < 9 && d > 0) setGreen(I); if (d < -1) setGreen(I); }
+    // the wrong-turn light stays red
+  }
+  s.inters = s.inters.filter(I => I.W + 3 > s.D);
+  let vT = 0, dec = 1.0; s.autoSig = 0;
+  if (s.power === 'on') {
+    if (s.mode === 'auto') {
+      s.autoT += dt; vT = s.autoT < 1.4 && s.v < .2 ? 0 : CRU;
+      const red = nextRed(); if (red) { const d = red.stopW - (s.D + NZ) - .3; vT = Math.min(vT, Math.sqrt(2 * .55 * Math.max(0, d))); if (d < .05) vT = 0; if (d < 16 && !red.said && s.v > .3) { red.said = true; sfx('stopping'); speak('Stopping for a red light. Get ready to put your feet down.'); } }
+      const ob = obstacle(); if (ob) { const gap = ob.W - (s.D + NZ); vT = Math.min(vT, Math.sqrt(2 * 1.6 * Math.max(0, gap - 1))); dec = 2.6; }
+      if (s.turnI && !s.turnI.cancel && s.turnI.W - s.D < 34 && s.turnI.W - s.D > NZ - 1) s.autoSig = 1;
+      if (s.alert) { vT = 0; dec = 2.6; }
+    } else vT = s.mt;
+  }
+  const acc = s.v < vT ? .65 : dec; s.v = Math.max(0, s.v + cl(vT - s.v, -acc * dt, acc * dt)); s.braking = vT < s.v - .1; s.D += s.v * dt;
+  if (s.pendEmerg) { const p = s.pendEmerg; p.t -= dt; if ((p.t <= 0 && p.car.W > s.D + 5.3) || p.t < -3) { s.pendEmerg = null; s.emerg = { t: 0, car: p.car }; p.car.phase = 'cut'; p.car.x0 = p.car.X; p.car.sig = 1; } }
+  if (s.emerg) { const e = s.emerg, c = e.car; e.t += dt;
+    if (c.phase === 'cut') { const k = cl(e.t / 1.1, 0, 1), sm = k * k * (3 - 2 * k); c.X = c.x0 + (.02 - c.x0) * sm; c.v = Math.max(0, c.v - 1.3 * dt); c.braking = true; if (e.t > .45 && !s.alert && s.mode === 'auto') { s.alert = { t: 0, beep: 0 }; s.ref = performance.now(); speak('Take over now.'); } if (k >= 1 && c.v <= 0) c.phase = 'stop'; }
+    if (c.phase === 'stop' && s.mode === 'manual') { e.wait = (e.wait || 0) + dt; if (e.wait > 1.3) { c.phase = 'leave'; c.sig = -1; } }
+    if (c.phase === 'leave') { c.v = Math.min(4.2, c.v + 1.1 * dt); c.X += (-.29 - c.X) * Math.min(1, dt * 1.6); c.braking = false; if (Math.abs(c.X + .29) < .03) c.sig = 0; } }
+  if (s.alert) { s.alert.t += dt; if (s.alert.t >= s.alert.beep * .9) { s.alert.beep++; sfx('alarm'); } }
+  s.spawnT -= dt;
+  if (s.spawnT < 0 && s.power === 'on' && s.lanes.length) { s.spawnT = 5 + rnd() * 6; if (s.cars.filter(c => !c.kind).length < 2) { const ahead = rnd() < .5 || s.v < .5; s.cars.push(ahead ? { X: -.29, W: s.D + 37, v: 1.6 + rnd() * .6, cruise: 1.7 + rnd() * .6 } : { X: -.29, W: s.D + 1, v: 3.3 + rnd() * .4, cruise: 3.3 + rnd() * .4 }); } }
+  for (const c of s.cars) {
+    if (c.kind === 'cut') { if (!c.phase) c.v = Math.max(0, s.v + cl((s.D + 6.5 - c.W) * .7, -1.2, 1.6)); c.W += c.v * dt; continue; }
+    let tv = c.cruise; const front = c.W + 1.8;
+    for (const I of s.inters) if (I.light === 'red' && I.stopW > front - .3 && I.stopW - front < 20) tv = Math.min(tv, Math.sqrt(2 * .8 * Math.max(0, I.stopW - .1 - front)));
+    for (const o of s.cars) if (o !== c && !o.kind && o.W > c.W) tv = Math.min(tv, Math.max(0, (o.W - c.W - 2.8) * .9));
+    const pv = c.v; c.v = Math.max(0, c.v + cl(tv - c.v, -1.6 * dt, .8 * dt)); c.braking = c.v < pv - 1e-4 || (c.v < .05 && tv < .05); c.W += c.v * dt;
+  }
+  s.cars = s.cars.filter(c => c.W > s.D - 2 && c.W < s.D + 60);
+  s.bellT = Math.max(0, s.bellT - dt * .9); s.findT = Math.max(0, (s.findT || 0) - dt); s.flashT = Math.max(0, (s.flashT || 0) - dt);
+  const st = scn.steps[s.step]; if (s.step < scn.steps.length - 1 && st.done(s)) { if (st.timed) { s.log.unshift({ label: st.timed, sec: (performance.now() - s.ref) / 1000 }); s.log = s.log.slice(0, 6); } s.step++; s.ref = performance.now(); }
+}
+
+/* ---------------- dashboard UI ---------------- */
+let shown = {};
+function pulse() { phone.classList.remove('pulse'); void phone.offsetWidth; phone.classList.add('pulse'); }
+function setT(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
+function drawUI() {
+  const s = S, now = performance.now(), lockm = s.power !== 'on';
+  if (shown.lockm !== lockm) { shown.lockm = lockm; screen.classList.toggle('lockmode', lockm); }
+  if (screen.dataset.lock !== s.lock) screen.dataset.lock = s.lock;
+  setT('#statelabel', s.lock === 'unlocked' ? 'Unlocked' : s.lock === 'ready' ? 'Ready' : 'Locked');
+  const red = nextRed(); let b;
+  if (s.alert) b = { m: 'alert', icon: 'alert', title: 'Take over', sub: 'Grip the handlebar' };
+  else if (s.msg && s.msg.until > now && s.msg.kind !== 'plain') b = { m: s.msg.kind === 'warn' ? 'warn' : s.mode, icon: s.msg.icon, title: s.msg.title, sub: s.msg.sub };
+  else if (s.mode === 'auto' && s.autoSig === 1) b = { m: 'auto', icon: 'right', title: 'Right turn', sub: red && s.v < .1 ? 'Waiting for green' : 'Onto Wightman St' };
+  else if (s.mode === 'auto' && red && red.stopW - (s.D + NZ) < 14) b = s.v < .1 ? { m: 'warn', icon: 'feet', title: 'Feet down', sub: 'Waiting for green' } : { m: 'warn', icon: 'light', title: 'Red light', sub: 'Stopping, feet ready' };
+  else if (s.msg && s.msg.until > now) b = { m: s.mode, icon: s.msg.icon, title: s.msg.title, sub: s.msg.sub };
+  else if (s.mode === 'auto') b = { m: 'auto', icon: 'auto', title: 'Auto on', sub: s.autoT < 1.6 && s.v < .3 ? (s.route && s.route.place !== 'home' ? 'Taking you to ' + s.route.name : 'Taking you Home') : s.route ? s.route.name + ', ' + Math.max(.1, s.route.mi - s.D * MI).toFixed(1) + ' mi' : 'lune is driving' };
+  else if (s.route) { const left = Math.max(.1, s.route.mi - s.D * MI), parked = s.v < .05 && s.D < 1; b = { m: 'manual', icon: parked ? 'pin' : 'straight', title: parked ? s.route.name : left.toFixed(1) + ' mi', sub: parked ? left.toFixed(1) + ' mi, ' + s.route.min + ' min ride' : s.route.sub }; }
+  else b = { m: 'manual', icon: 'pin', title: 'Where to?', sub: 'Pick a place in lune' };
+  const m = lockm ? 'lock' : b.m;
+  if (shown.m !== m) { shown.m = m; phone.classList.remove('m-lock', 'm-manual', 'm-auto', 'm-warn', 'm-alert'); phone.classList.add('m-' + m); }
+  if (shown.icon !== b.icon) { shown.icon = b.icon; $('#bicon').innerHTML = IC[b.icon] || ''; }
+  setT('#btitle', b.title); setT('#bsub', b.sub);
+  setT('#spd', String(Math.round(s.v * MPH)));
+  const mi = scn.miles; setT('#mi', String(mi));
+  const pct = mi / 26 * 100; if (shown.bars !== mi) { shown.bars = mi; document.querySelectorAll('#bar b').forEach((el, i) => el.style.width = cl((pct - i * 20) / 20, 0, 1) * 100 + '%'); }
+  const sg = s.power === 'on' ? effSig() : 0, on = blinkOn(), cls = sg ? (on ? 'sig-' : 'sigd-') + (sg > 0 ? 'r' : 'l') : '';
+  if (shown.sig !== cls) { shown.sig = cls; screen.classList.remove('sig-r', 'sig-l', 'sigd-r', 'sigd-l'); if (cls) screen.classList.add(cls); }
+  if (sg && on !== shown.blink) { shown.blink = on; sfx(on ? 'tick' : 'tock'); }
+  const fnd = s.findT > 0, fl = s.flashT > 0 && (s.flashT % .5) > .22;   // Find scooter: ring rings, lights flash
+  if (shown.fnd !== fnd) { shown.fnd = fnd; screen.classList.toggle('finding', fnd); }
+  if (shown.fl !== fl) { shown.fl = fl; screen.classList.toggle('flashing', fl); }
+}
+
+/* ---------------- controller panel ---------------- */
+let panelKey = '';
+function renderPanel() {
+  const sg = effSig();
+  document.querySelectorAll('#pgrid .key').forEach(k => { const a = k.dataset.act; k.classList.toggle('on', (a === 'auto' && S.mode === 'auto') || (a === 'sigL' && sg === -1) || (a === 'sigR' && sg === 1) || (a === 'go' && S.mode === 'manual' && S.mt > 0 && S.power === 'on')); k.classList.toggle('urgent', a === 'grip' && !!S.alert); });
+  const ev = scn.events.filter(e => e.when(S)).map(e => e.id), pl = scn.events.map(e => !!(e.played && e.played(S)) + '' + !!(!e.needs || e.needs(S)));
+  const key = JSON.stringify([scn.id, S.step, ev, pl, soundOn, voiceOn, previewSound, voiceEng, sndPick.bell, sndPick.unlock, sndPick.lock, sndPick.buzz]);
+  if (key === panelKey) return; panelKey = key;
+  $('#tabs').innerHTML = SCENARIOS.map((s, i) => `<button class="tab" type="button" data-sc="${s.id}" aria-pressed="${s === scn}" aria-keyshortcuts="${i + 1}"><span class="kb">${i + 1}</span><b>Scenario ${i + 1}</b>${esc(s.name)}</button>`).join('');
+  const st = scn.steps[S.step];
+  $('#now').textContent = 'Now: ' + st.name; $('#script').textContent = st.proto || '';
+  $('#evts').innerHTML = scn.events.map((e, i) => { const ok = !e.needs || e.needs(S); return `<button class="evt${ok && ev.includes(e.id) ? ' next' : ''}" type="button" data-ev="${e.id}" aria-keyshortcuts="${i + 4}"${ok ? '' : ' disabled'}><span class="kb">${i + 4}</span><b>${esc(pl[i][0] === 't' && e.again ? e.again : e.label)}</b><span>${esc(ok ? e.hint : e.needsHint)}</span></button>`; }).join('');
+  $('#picks').innerHTML = Object.entries(PICKS).map(([k, P]) => `<div class="pickrow"><span>${P.name}</span><div class="ctrls">${P.opts.map(([id, nm]) => `<button class="btn small" type="button" data-pick="${k}:${id}" aria-pressed="${sndPick[k] === id}">${esc(nm)}</button>`).join('')}</div></div>`).join('');
+  $('#steps').innerHTML = scn.steps.map((s, i) => `<li class="${i < S.step ? 'done' : i === S.step ? 'now' : ''}"><span>${i < S.step ? '✓' : i + 1}</span>${esc(s.name)}</li>`).join('');
+  const set = (id, on, a, b) => { const e = $(id); e.setAttribute('aria-pressed', on); e.textContent = on ? a : b; };
+  set('#optSound', soundOn, 'Phone sound on', 'Phone sound off'); set('#optVoice', voiceOn, 'Phone voice on', 'Phone voice off'); set('#optPrev', previewSound, 'Laptop sound on', 'Laptop sound off'); $('#optEng').textContent = voiceEng === 'device' ? 'Voice: iPhone' : 'Voice: Claude';
+}
+
+/* ---------------- pairing (live link, no typing needed) ---------------- */
+let room = null, linkOn = false, linkSince = 0, roomTried = false, code = null, target = null, cmds = [], cmdN = 0, seen = new Set(), base = new Set(), displays = [], ctrlCount = 0, lastErr = '', stN = 0, apps = [], appCount = 0, appNote = '', views = [], otherTarget = '', roomPeers = [], hb = 0;
+/* ---------------- live link without Claude: a tiny relay over public MQTT brokers ----------------
+   Every screen opened with this link publishes one small state object (its "presence") about twice a second and
+   hears everyone else's. Only demo state travels (role, phone code, scooter mode, button presses), never anything personal.
+   The same message goes to every broker that answers, so one broker being down or blocked does not split the screens. */
+const LINK = {
+  room: ((new URLSearchParams(location.search).get('room') || 'nina-1b248ce687').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40)) || 'nina-1b248ce687',
+  brokers: [
+    { url: 'wss://broker.hivemq.com:8884/mqtt' },
+    { url: 'wss://broker.emqx.io:8084/mqtt' },
+    { url: 'wss://public.cloud.shiftr.io', username: 'public', password: 'public' },
+  ],
+};
+{ const r = new URLSearchParams(location.search).get('relay') || '';   // ?relay= tries one other broker (wss://, or ws://localhost for testing)
+  if (/^wss:\/\/[a-z0-9.-]+(:\d+)?(\/[\w/-]*)?$/i.test(r) || /^ws:\/\/localhost(:\d+)?(\/[\w/-]*)?$/i.test(r)) LINK.brokers = [{ url: r }]; }
+const CU = true;
+const SAFE = ['scenario', 'restart', 'timer', 'sound', 'voice', 'voiceEngine', 'test', 'pickSound', 'phone', 'auto', 'grip', 'brake', 'go', 'sigL', 'sigR', 'bell', 'event'];
+const BUILD = 'L1';
+let whoAmI = 'room ' + LINK.room;
+function makeLink() {
+  const me = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), base = 'lune-live/' + LINK.room + '/p/';
+  let mine = {}, seq = 0, up = false, sendT = null, lastSend = 0, snap = [], emitT = null;
+  const peers = new Map(), peerFns = [], connFns = [], conns = [];
+  const emitPeers = () => { if (emitT) return; emitT = setTimeout(() => { emitT = null;
+    snap = [...peers.values()].map(p => ({ peer: p.peer, sameTab: false, isMe: false, presence: p.presence, updatedAt: p.updatedAt })).concat([{ peer: me, sameTab: true, isMe: true, presence: mine, updatedAt: Date.now() }]);
+    peerFns.forEach(f => { try { f({ peers: snap }); } catch (e) { console.error(e); } }); }, 50); };
+  const setUp = () => { const v = conns.some(c => c.connected); if (v === up) return; up = v; connFns.forEach(f => { try { f(v); } catch (e) {} }); };
+  const send = () => { sendT = null; lastSend = Date.now(); const body = JSON.stringify({ s: ++seq, p: mine }); for (const c of conns) if (c.connected) try { c.publish(base + me, body, { qos: 0 }); } catch (e) {} };
+  const onMsg = (topic, buf) => {
+    if (!topic.startsWith(base)) return; const id = topic.slice(base.length); if (!id || id === me || id.length > 40) return;
+    const txt = buf ? buf.toString() : ''; if (!txt) { if (peers.delete(id)) emitPeers(); return; }   // that screen closed
+    let m = null; try { m = JSON.parse(txt); } catch (e) { return; }
+    if (!m || typeof m.s !== 'number' || !m.p || typeof m.p !== 'object' || Array.isArray(m.p)) return;
+    const old = peers.get(id); if (old && m.s <= old.seq) { old.heard = Date.now(); return; }   // the same message from another broker
+    const key = JSON.stringify(m.p), changed = !old || old.key !== key;
+    peers.set(id, { peer: id, presence: Object.freeze(m.p), updatedAt: changed ? Date.now() : old.updatedAt, heard: Date.now(), seq: m.s, key });
+    if (changed) emitPeers();
+  };
+  LINK.brokers.forEach((b, i) => {
+    try {
+      const c = mqtt.connect(b.url, { clientId: 'lune_' + me + '_' + i, clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, username: b.username, password: b.password, will: { topic: base + me, payload: '', qos: 0, retain: false } });
+      c.on('connect', () => { c.subscribe(base + '+', { qos: 0 }); setUp(); send(); });
+      c.on('message', onMsg); c.on('close', setUp); c.on('offline', setUp); c.on('error', e => { lastErr = 'relay ' + (i + 1) + ': ' + ((e && e.message) || 'error').slice(0, 40); });
+      conns.push(c);
+    } catch (e) { lastErr = 'relay ' + (i + 1) + ' failed'; }
+  });
+  setInterval(() => { if (Date.now() - lastSend > 900) send(); const now = Date.now(); let gone = false; for (const [id, p] of peers) if (now - p.heard > 7000) { peers.delete(id); gone = true; } if (gone) emitPeers(); }, 1000);
+  addEventListener('pagehide', () => { for (const c of conns) if (c.connected) try { c.publish(base + me, '', { qos: 0 }); } catch (e) {} });
+  return {
+    presence(patch) { for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } mine = { ...mine }; if (!sendT) sendT = setTimeout(send, Math.max(0, 120 - (Date.now() - lastSend))); return Promise.resolve(); },
+    onPeers(fn) { peerFns.push(fn); emitPeers(); return () => { const i = peerFns.indexOf(fn); if (i >= 0) peerFns.splice(i, 1); }; },
+    onConnection(fn) { connFns.push(fn); setTimeout(() => fn(up), 0); return () => {}; },
+    peers: () => snap, brokers: () => conns.filter(c => c.connected).length,
+  };
+}
+const brokerText = () => room ? room.brokers() + ' of ' + LINK.brokers.length + ' relays' : 'no relay';
+const CODE = /^\d{4}$/, codeOf = v => typeof v === 'string' && CODE.test(v) ? v : null;
+const isLive = (p, ms = 5000) => !!p && Date.now() - p.updatedAt < ms;
+const others = peers => peers.filter(p => !p.sameTab && p.presence && typeof p.presence.role === 'string');
+const alone = () => !!room && linkOn && Date.now() - linkSince > 6000 && !others(roomPeers).length;
+/* which app or browser this screen runs in, so a screen that cannot see the others is easy to spot */
+const CLIENT = (() => { const u = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(u), and = /Android/.test(u);
+  if (/Electron\/|Claude\//.test(u) && !ios && !and) return 'desk-app';
+  if (ios) return /CriOS/.test(u) ? 'ios-chrome' : /FxiOS/.test(u) ? 'ios-firefox' : /Version\/[\d.]+.*Safari\//.test(u) ? 'ios-safari' : 'ios-app';
+  if (and) return /; wv\)/.test(u) ? 'android-app' : 'android-chrome';
+  return /Edg\//.test(u) ? 'edge' : /Chrome\//.test(u) ? 'chrome' : /Firefox\//.test(u) ? 'firefox' : /Safari\//.test(u) ? 'safari' : 'other'; })();
+const CL_NAME = { 'desk-app': 'Claude desktop app', 'ios-app': 'Claude iPhone app', 'ios-safari': 'iPhone Safari', 'ios-chrome': 'iPhone Chrome', 'ios-firefox': 'iPhone Firefox', 'android-app': 'Claude Android app', 'android-chrome': 'Android Chrome', edge: 'Edge', chrome: 'Chrome', firefox: 'Firefox', safari: 'Safari', other: 'a browser' };
+const clOf = p => p && p.presence && typeof p.presence.cl === 'string' && CL_NAME[p.presence.cl] ? p.presence.cl : '';
+const inApp = /-app$/.test(CLIENT);
+const ALONE_T = 'No other lune screen is on the live link yet. Open the other screens with this same link (same room).';
+const aloneText = () => ALONE_T;
+function seenLine() {
+  if (!CU) return 'Not inside claude.ai.'; if (!roomTried) return ''; if (!room) return 'No live link here.'; if (!linkOn) return 'Live link connecting.';
+  const parts = [];
+  for (const p of others(roomPeers)) { const r = p.presence.role, t = codeOf(p.presence.target);
+    const w = clOf(p) ? ' in ' + CL_NAME[clOf(p)] : '';
+    parts.push(r === 'display' ? 'phone ' + (codeOf(p.presence.code) || '?') + w + (isLive(p) ? '' : ' (asleep)') : r === 'control' ? 'laptop' + w + (t ? ' on ' + t : '') : r === 'app' ? 'visitor app' + w + (t ? ' on ' + t : '') : r === 'view' ? "rider's view" + w : 'another screen'); }
+  if (!parts.length) return Date.now() - linkSince > 6000 ? 'Sees no other screen.' : 'Looking for other screens.';
+  return 'Sees: ' + [...new Set(parts)].join(', ') + '.';
+}
+setInterval(() => { const t = 'Build ' + BUILD + ', ' + CL_NAME[CLIENT] + ', ' + whoAmI + ', ' + brokerText() + '. ' + seenLine(); document.querySelectorAll('[data-build]').forEach(el => { if (el.textContent !== t) el.textContent = t; }); }, 700);
+async function getRoom() { if (typeof mqtt === 'undefined') { roomTried = true; lastErr = 'the relay script did not load'; return null; } try { room = makeLink(); } catch (e) { room = null; lastErr = 'relay failed to start'; } roomTried = true; if (room) room.onConnection(c => { if (c && !linkOn) linkSince = Date.now(); linkOn = c; }); return room; }
+/* what this laptop sees, kept small: role, code, seconds since it changed, app or browser, build */
+const seenList = () => others(roomPeers).slice(0, 10).map(p => [p.presence.role.slice(0, 8), codeOf(p.presence.code) || codeOf(p.presence.target) || '', Math.min(999, Math.round((Date.now() - p.updatedAt) / 1000)), clOf(p), typeof p.presence.b === 'string' ? p.presence.b.slice(0, 4) : '']);
+/* reset: forget every saved code on this screen and load it again; the laptop can ask every screen to do it */
+let rstN = 0, resetting = false;
+const rstSeen = new Map();
+function resetHere() { if (resetting) return; resetting = true; try { localStorage.removeItem('luneCode'); ['luneCode', 'luneAppTarget', 'luneViewFollow'].forEach(k => sessionStorage.removeItem(k)); } catch (e) {} try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.reload(); }
+function hearReset(peers) { for (const p of peers) { if (p.sameTab || !p.presence || p.presence.role !== 'control' || typeof p.presence.rst !== 'number') continue;
+  if (!rstSeen.has(p.peer)) { rstSeen.set(p.peer, p.presence.rst); continue; } if (p.presence.rst !== rstSeen.get(p.peer)) { rstSeen.set(p.peer, p.presence.rst); resetHere(); } } }
+function resetAll() { if (resetting) return; rstN = Date.now() % 1e9; pushCtl(); $('#rstatus').textContent = 'Resetting every screen that can see this laptop...'; resetting = true; setTimeout(() => { resetting = false; resetHere(); }, 2500); }
+document.addEventListener('click', e => { if (e.target.closest('[data-reset]')) resetHere(); if (e.target.closest('#resetAll')) resetAll(); });
+/* a phone opened twice keeps its code: use the copy that updated last */
+function phoneOf(c) { let best = null; for (const d of displays) if (d.presence.code === c && (!best || d.updatedAt > best.updatedAt)) best = d; return best; }
+const freshest = list => list.reduce((b, p) => !b || p.updatedAt > b.updatedAt ? p : b, null);
+const liveCodes = () => [...new Set(displays.filter(d => isLive(d)).map(d => d.presence.code))];
+const allCodes = () => [...new Set(displays.map(d => d.presence.code))];
+const syncOf = () => S ? mySync() : null;
+/* run new commands from a peer once; the first sight of a peer only records what it already sent */
+function drain(p, safe, run) { const list = Array.isArray(p.presence.cmds) ? p.presence.cmds : [];
+  if (!base.has(p.peer)) { base.add(p.peer); list.forEach(c => c && seen.add(c.id)); return; }
+  for (const c of list) { if (!c || typeof c.id !== 'number' || seen.has(c.id) || !safe.includes(c.act)) continue; seen.add(c.id); run(c); } }
+function pushCtl() { if (!room) return; room.presence({ role: 'control', target, cmds, sync: syncOf(), hb: hb++ % 1000, cl: CLIENT, rst: rstN, link: linkOn ? 1 : 0, seen: seenList() }).catch(e => { lastErr = (e && e.code) || 'send failed'; }); }
+function ctl(act, arg) {
+  audio(); cmd(act, arg); panelKey = '';
+  if (role === 'control' && room && target) { cmds.push({ id: Date.now() * 10 + (cmdN++ % 10), act, arg: arg === undefined ? null : arg }); cmds = cmds.slice(-12); pushCtl(); }
+}
+setInterval(() => { if (role === 'control' && room) pushCtl(); }, 500);
+let autoPicked = false;
+function setTarget(c, manual) { autoPicked = !manual; target = c; cmds = []; pushCtl(); setTimeout(() => ctl('scenario', scn.id), 1500); }
+/* phone side */
+let ctlSync = null, misT = 0;
+function mySync() { return { sc: scn.id, power: S.power === 'on' || S.power === 'ready' ? 'on' : S.power === 'locked' ? 'locked' : 'other', route: !!S.route, place: S.route ? S.route.place : null, ps: sndPick.bell + ',' + sndPick.unlock + ',' + sndPick.lock + ',' + sndPick.buzz, mode: S.mode, turn: !!S.turnI, emerg: !!(S.emerg || S.pendEmerg), mt: S.mt > 0, step: S.step }; }
+function reconcile() {
+  const y = ctlSync; if (!y || (role !== 'display' && role !== 'view') || ctrlCount === 0) return;
+  if (typeof y.sc === 'string' && y.sc !== scn.id && SCENARIOS.some(s => s.id === y.sc)) { start(y.sc); misT = 0; return; }
+  if (Number.isInteger(y.step) && y.step > S.step && y.step < scn.steps.length) { S.step = y.step; S.ref = performance.now(); }   // a reloaded phone catches up with the laptop's step
+  const m = mySync(), keys = ['power', 'route', 'mode', 'turn', 'emerg', 'mt'].concat(y.place !== undefined ? ['place'] : []);
+  if (keys.every(k => y[k] === m[k]) || y.power === 'other' || m.power === 'other') { misT = 0; return; }
+  misT += .5; if (misT < 1.5) return; misT = 0;
+  const want = () => y.route ? mkRoute(PLACES[y.place] ? y.place : 'home') : null;   // the laptop's route, without powering the scooter on
+  if (y.power === 'locked') { if (m.power !== 'locked') { S.power = 'locked'; S.lock = 'locked'; S.mode = 'manual'; } if (!!y.route !== !!S.route || (y.route && y.place && S.route.place !== y.place)) S.route = want(); return; }
+  if (y.power === 'on' && m.power === 'locked') { cmd('phone'); return; }
+  if (y.route && !S.route) setRoute(PLACES[y.place] ? y.place : 'home', true);
+  if (!y.route && S.route) S.route = null;
+  if (y.route && y.place && S.route && S.route.place !== y.place) setRoute(y.place, true);
+  if (typeof y.ps === 'string') y.ps.split(',').forEach((v, i) => { const k = ['bell', 'unlock', 'lock', 'buzz'][i]; if (k && v && PICKS[k].opts.some(o => o[0] === v)) sndPick[k] = v; });
+  if (y.turn && !S.turnI) doEvent('approach', true);
+  if (y.emerg && !S.emerg) doEvent('emergency', true);
+  if (y.mode === 'auto' && S.mode !== 'auto') engageAuto();
+  if (y.mode === 'manual' && S.mode === 'auto') takeOver(!y.mt);
+  if (S.mode === 'manual' && S.power === 'on') S.mt = y.mt ? CRU : 0;
+}
+setInterval(reconcile, 500);
+/* follow the laptop's commands; with two laptops on this phone, the scene comes from the one that spoke last */
+function hearLaptops(peers, c, run) {
+  const ctrls = peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'control' && p.presence.target === c); ctrlCount = ctrls.length;
+  for (const p of ctrls) drain(p, SAFE, run);
+  const lead = freshest(ctrls); if (lead && lead.presence.sync && typeof lead.presence.sync === 'object') ctlSync = lead.presence.sync;
+  for (const p of peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'app' && p.presence.target === c)) drain(p, APP_SAFE, x => appCmd(x.act, typeof x.arg === 'string' ? x.arg : null));
+}
+async function startDisplay() {
+  try { code = localStorage.getItem('luneCode') || sessionStorage.getItem('luneCode'); } catch (e) {}   // same code on this phone every time
+  if (!codeOf(code)) code = String(1000 + Math.floor(Math.random() * 9000));
+  try { localStorage.setItem('luneCode', code); sessionStorage.setItem('luneCode', code); } catch (e) {}
+  $('#gatecode').textContent = code;
+  const r = await getRoom(); if (!r) return;
+  const pushMe = () => { try { r.presence({ role: 'display', code, b: BUILD, cl: CLIENT, st: { n: stN++, ack: S.ack, sc: scn.id, step: S.step, mode: S.alert ? 'alert' : S.mode, mph: Math.round(S.v * MPH), power: S.power, dest: S.route ? S.route.place : null, snd: !soundOn ? 'off' : AC ? AC.state : 'none', vo: voiceEng, vr: voiceRes } }).catch(e => { lastErr = (e && e.code) || 'send failed'; }); } catch (e) {} };
+  pushMe();
+  r.onPeers(ch => {
+    roomPeers = ch.peers; hearReset(ch.peers);
+    hearLaptops(ch.peers, code, c => { S.ack = c.id; cmd(c.act, typeof c.arg === 'string' || typeof c.arg === 'boolean' ? c.arg : undefined, true); });
+    const other = ch.peers.find(p => !p.sameTab && p.presence && p.presence.role === 'control' && codeOf(p.presence.target) && p.presence.target !== code); otherTarget = !ctrlCount && other ? p4(other.presence.target) : '';
+    appCount = ch.peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'app' && p.presence.target === code).length;
+  }, e => { lastErr = (e && e.code) || 'error'; });
+  setInterval(pushMe, 400);
+}
+const p4 = v => codeOf(v) || '----';
+let wasLive = false, okUntil = 0;
+setInterval(() => { if (role !== 'display') return; const g = $('#gatestat'), live = ctrlCount > 0;
+  if (live && !wasLive) okUntil = Date.now() + 3000; wasLive = live;
+  const gb = $('#gateok'); gb.className = 'okbadge ' + (live ? 'show' : 'wait'); gb.textContent = live ? 'Connected to laptop' : linkOn ? 'Waiting for the laptop' : 'Connecting...';
+  $('#okpill').classList.toggle('show', live && Date.now() < okUntil);
+  $('#sndpill').classList.toggle('show', started && soundOn && (!AC || AC.state !== 'running'));
+  $('#dot').classList.toggle('live', live); $('#linkpill').classList.toggle('show', !live); $('#linkpill').textContent = !room ? 'Live link could not start' : !linkOn ? 'Connecting to the live link' : otherTarget ? 'Laptop is on phone ' + otherTarget + ': pick phone ' + code + ' there' : alone() ? 'No other screen can see this phone' : 'Laptop not connected' + (lastErr ? ' (' + lastErr + ')' : '');
+  g.textContent = !CU ? 'This view cannot reach the laptop. Open the link in Safari or Chrome while signed in to claude.ai (not inside the Claude app).' : !roomTried ? 'Starting the live link...' : !room ? 'The live link could not start (' + (lastErr || 'no relay') + '). Reload the page.' : !linkOn ? 'Connecting to the live link... If this stays, this Wi-Fi may block it: try another network or cellular data.' : live ? 'Laptop connected. Tap Start.' : otherTarget ? 'The laptop is driving phone ' + otherTarget + '. On the laptop, pick Phone ' + code + '.' : alone() ? aloneText() : 'Live link on. Now open the controller link on the laptop.' + (lastErr ? ' (' + lastErr + ')' : ''); }, 500);
+/* laptop side: keep the current phone while it is live; otherwise follow the only live phone */
+const onPhone = c => /^(ios|android)-/.test(clOf(phoneOf(c)));
+function pickForControl(cur) { const L = liveCodes(), mob = L.filter(onPhone);
+  if (cur && L.includes(cur)) return autoPicked && !onPhone(cur) && mob.length === 1 ? mob[0] : cur;   // a phone beats a laptop screen the laptop picked by itself
+  if (L.length === 1) return L[0]; return mob.length === 1 ? mob[0] : cur; }
+/* app and rider's view: the phone the laptop drives wins, then the current one, then the saved one, then the only one */
+function pickForFollower(cur, saved, manual) {
+  const L = liveCodes(), driven = L.filter(c => roomPeers.some(p => !p.sameTab && p.presence && p.presence.role === 'control' && p.presence.target === c && isLive(p, 20000)));
+  if (manual && cur && L.includes(cur)) return cur;
+  if (driven.length === 1) return driven[0];
+  if (cur && L.includes(cur)) return cur;
+  if (saved && L.includes(saved)) return saved;
+  return L.length === 1 ? L[0] : cur;
+}
+const readDisplays = peers => peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'display' && codeOf(p.presence.code));
+async function startControl() {
+  const r = await getRoom(); if (!r) return;
+  pushCtl();
+  r.onPeers(ch => { roomPeers = ch.peers; displays = readDisplays(ch.peers);
+    const want = pickForControl(target); if (want && want !== target) setTarget(want);   // the phone reloaded with a new code: follow it
+    apps = ch.peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'app'); views = ch.peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'view');
+    for (const p of apps) if (target && p.presence.target === target) drain(p, APP_SAFE, c => { const arg = typeof c.arg === 'string' ? c.arg : null; appCmd(c.act, arg); appNote = appLabel(c.act, arg); panelKey = ''; pushCtl(); });
+  }, e => { lastErr = (e && e.code) || 'error'; });
+}
+function connectPhone() { const c = ($('#code').value || '').replace(/\D/g, '').slice(0, 4); if (c.length !== 4) { $('#rstatus').textContent = 'The code has 4 digits.'; return; } if (!room) { $('#rstatus').textContent = 'The live link is not available in this view.'; return; } setTarget(c, true); }
+setInterval(() => { if (role !== 'control' || resetting || rstN) return; const el = $('#rstatus');
+  const ph = phoneOf(target), st = ph && ph.presence.st, fresh = isLive(ph, 3000);
+  let t, ok = false;
+  if (!CU) t = 'This view cannot use the live link. Open the controller link in Chrome or Safari, signed in to claude.ai.';
+  else if (!roomTried) t = 'Starting the live link...';
+  else if (!room) t = 'The live link could not start (' + (lastErr || 'no relay') + '). Reload the page.';
+  else if (!linkOn) t = 'Connecting to the live link... If this stays, this Wi-Fi may block it: try another network or cellular data.';
+  else if (!displays.length) t = 'Live link on. No scooter phone found. ' + (alone() ? aloneText() : 'On the phone, open the #display link. Its line must say Build ' + BUILD + ' and ' + whoAmI + '.');
+  else if (!target) t = allCodes().length + ' phones found. Pick the one on the scooter below.';
+  else if (!ph) t = 'Phone ' + target + ' is not open right now. Open the #display link on the phone again' + (liveCodes().length > 1 ? ', or pick the right phone below.' : '.');
+  else if (!fresh) t = 'Phone ' + target + ' stopped answering (screen off or Safari in the background). Wake the phone and keep the lune page in front.';
+  else { ok = true; const same = st && st.sc === scn.id && st.step === S.step; t = 'Phone ' + target + ' connected' + (st ? ': ' + (st.mode === 'alert' ? 'take over alert' : st.power === 'ready' ? 'ready' : st.power !== 'on' ? 'locked' : st.mode) + ', ' + (Number(st.mph) || 0) + ' mph' : '') + (same || !st ? '.' : '. Out of step, press Restart scenario.'); }
+  if (st && (st.vo === 'device' || st.vo === 'claude') && st.vo !== voiceEng) { voiceEng = st.vo; panelKey = ''; }   // follow the phone if it switched voices by itself
+  if (ok && st && st.snd) t += st.snd === 'none' ? ' Phone sound not started: tap Start on the phone.' : st.snd === 'off' ? ' Phone sound is off.' : st.snd !== 'running' ? ' Phone sound is blocked: tap the scooter phone screen once.' : ' Phone sound on' + (st.vr === 'iphone' ? ', using the iPhone voice.' : st.vr === 'claude' ? ', using the Claude voice.' : '.');
+  if (CU && room && target && views.some(p => p.presence.fol === target && isLive(p, 8000))) t += " Rider's view on.";
+  if (CU && room && target && displays.length) { const ap = apps.find(p => p.presence.target === target && isLive(p, 8000)), ao = apps.find(p => isLive(p, 8000) && codeOf(p.presence.target) && p.presence.target !== target);
+    t += ap ? ' Visitor app connected' + (appNote ? ', last tap: ' + appNote + '.' : '.') : ao ? ' Visitor app is on phone ' + ao.presence.target + ': tap Scooter ' + target + ' in the app.' : ' Visitor app not open (#app link).'; }
+  if (ph && ph.presence.b !== BUILD) t += ' The phone runs an older copy (' + (typeof ph.presence.b === 'string' ? ph.presence.b.slice(0, 8) : 'no build') + '): reload it.';
+  if (lastErr) t += ' (' + lastErr + ')';
+  el.className = 'note' + (ok ? ' live' : ''); el.textContent = t;
+  const ch = $('#lchip'); ch.className = 'lchip' + (ok ? ' on' : ''); ch.textContent = ok ? 'Connected to phone ' + target : !linkOn ? 'Connecting to the live link' : 'Not connected';
+  const pl = $('#phones'), codes = allCodes();
+  if (pl.dataset.c !== codes.join(',') + '|' + target) { pl.dataset.c = codes.join(',') + '|' + target; pl.innerHTML = codes.length > 1 || (codes.length === 1 && codes[0] !== target) ? codes.map(c => `<button class="btn${c === target ? ' primary' : ''}" type="button" data-phone="${c}">Phone ${c}${clOf(phoneOf(c)) ? ' (' + esc(CL_NAME[clOf(phoneOf(c))]) + ')' : ''}</button>`).join('') : ''; }
+}, 600);
+
+/* ---------------- fourth screen: the rider's view follows the scooter phone and runs the same ride ---------------- */
+let viewSince = 0;
+async function startView() {
+  const r = await getRoom(); if (!r) return;
+  let saved = null; try { saved = sessionStorage.getItem('luneViewFollow'); } catch (e) {}
+  const pushMe = () => r.presence({ role: 'view', fol: code || null, hb: hb++ % 1000, cl: CLIENT, b: BUILD }).catch(e => { lastErr = (e && e.code) || 'error'; });
+  pushMe(); setInterval(pushMe, 1000);
+  r.onPeers(ch => {
+    roomPeers = ch.peers; hearReset(ch.peers); displays = readDisplays(ch.peers);
+    const want = pickForFollower(code, saved, false);
+    if (want && want !== code) { code = want; base = new Set(); seen = new Set(); viewSince = Date.now(); try { sessionStorage.setItem('luneViewFollow', code); } catch (e) {} pushMe(); }
+    if (code) hearLaptops(ch.peers, code, c => cmd(c.act, typeof c.arg === 'string' || typeof c.arg === 'boolean' ? c.arg : undefined, true));
+  }, e => { lastErr = (e && e.code) || 'error'; });
+}
+setInterval(() => { if (role !== 'view') return; const el = $('#vpill'), live = isLive(phoneOf(code), 4000);
+  const t = !CU ? 'Open this link in a browser signed in to claude.ai to follow the scooter.' : !room ? (roomTried ? 'The live link is not available here.' : 'Starting the live link...') : !code ? (alone() ? aloneText() : 'Looking for the scooter phone...') : !live ? 'Scooter phone ' + code + ' is not open.' : ctrlCount ? "Rider's view, following scooter " + code + '. Click for full screen.' : 'Following scooter ' + code + '. Open the laptop controller to drive it.';
+  el.textContent = t + (live ? '' : ' Build ' + BUILD + ', ' + whoAmI + '. ' + seenLine()); el.classList.toggle('bad', !live); el.classList.toggle('ok', live); el.classList.toggle('quiet', live && ctrlCount > 0 && Date.now() - viewSince > 6000);
+}, 600);
+
+/* ---------------- third screen: the visitor's lune app (index.html#app) ----------------
+   The app runs in app/lune-app.html. Its taps (unlock, lock, set destination, ring) come here
+   by postMessage and go to the scooter phone through the live room. The scooter's state comes back the same way. */
+let appTarget = null, appCmds = [], appN = 0, appHidden = false, appSt = null, appManual = false;
+function pushApp() { if (!room) return; room.presence({ role: 'app', target: appTarget, cmds: appCmds, n: appN % 100000, cl: CLIENT, b: BUILD }).catch(e => { lastErr = (e && e.code) || 'send failed'; }); }
+function setAppTarget(c) { appTarget = c; appCmds = []; try { sessionStorage.setItem('luneAppTarget', c); } catch (e) {} pushApp(); }
+async function startApp() {
+  const fr = $('#appframe'); fr.src = 'app/lune-app.html#embed';
+  window.addEventListener('message', e => {
+    if (e.source !== fr.contentWindow) return; const d = e.data;
+    if (!d || d.type !== 'lune-cmd' || !APP_SAFE.includes(d.act)) return;
+    const arg = d.act === 'dest' && typeof d.arg === 'string' && PLACES[d.arg] ? d.arg : null;
+    appCmds.push({ id: Date.now() * 10 + (appN++ % 10), act: d.act, arg }); appCmds = appCmds.slice(-12); pushApp();
+  });
+  setInterval(() => { if (appSt && fr.contentWindow) fr.contentWindow.postMessage({ type: 'lune-sync', lock: appSt.power === 'locked' ? 'locked' : 'unlocked', dest: appSt.dest || null }, '*'); }, 1000);
+  const r = await getRoom(); if (!r) return;
+  let saved = null; try { saved = sessionStorage.getItem('luneAppTarget'); } catch (e) {}
+  pushApp(); setInterval(() => { appN++; pushApp(); }, 1000);
+  r.onPeers(ch => {
+    roomPeers = ch.peers; hearReset(ch.peers); displays = readDisplays(ch.peers);
+    const want = pickForFollower(appTarget, saved, appManual); if (want && want !== appTarget) setAppTarget(want);
+    const ph = phoneOf(appTarget); appSt = ph && ph.presence.st && typeof ph.presence.st === 'object' ? ph.presence.st : null;
+  }, e => { lastErr = (e && e.code) || 'error'; });
+}
+let apWas = false, apUntil = 0;
+setInterval(() => { if (role !== 'app') return;
+  const live = isLive(phoneOf(appTarget), 4000); if (live && !apWas) apUntil = Date.now() + 3000; apWas = live; $('#apok').classList.toggle('show', live && Date.now() < apUntil);
+  $('#apdot').classList.toggle('live', live);
+  const t = !CU ? 'This view cannot reach the scooter. Open the link in Safari or Chrome while signed in to claude.ai.' : !roomTried ? 'Starting the live link...' : !room ? 'The live link could not start (' + (lastErr || 'no relay') + '). Reload the page.' : !linkOn ? 'Connecting to the live link... If this stays, this Wi-Fi may block it: try another network or cellular data.' : alone() ? aloneText() : !displays.length ? 'Looking for the scooter phone. Open the #display link on it.' : !appTarget ? 'Pick the scooter phone. Its code shows on its start screen.' : !live ? 'Scooter phone ' + appTarget + ' is not answering. Wake the phone and keep the lune page in front.' : 'Connected to scooter phone ' + appTarget + '.';
+  $('#apstat').textContent = t + (lastErr ? ' (' + lastErr + ')' : '');
+  $('#appair').classList.toggle('show', !appHidden && !live);
+  $('#appill').classList.toggle('show', (appHidden || live) && !live && !!appTarget);
+  const pl = $('#apphones'), codes = allCodes(), k = codes.join(',') + '|' + appTarget;
+  if (pl.dataset.c !== k) { pl.dataset.c = k; pl.innerHTML = codes.length > 1 ? codes.map(c => `<button class="btn${c === appTarget ? ' primary' : ''}" type="button" data-aphone="${c}">Scooter ${c}</button>`).join('') : ''; }
+}, 600);
+document.addEventListener('click', e => { if (role !== 'app') return; const b = e.target.closest('[data-aphone]'); if (b && codeOf(b.dataset.aphone)) { appManual = true; setAppTarget(b.dataset.aphone); } if (e.target.closest('#aphide')) appHidden = true; });
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', e => {
+  if (role !== 'control') return;
+  const ph = e.target.closest('[data-phone]'); if (ph) { setTarget(ph.dataset.phone, true); return; }
+  const k = e.target.closest('[data-act]'); if (k) { ctl(k.dataset.act); return; }
+  const t = e.target.closest('[data-sc]'); if (t) { ctl('scenario', t.dataset.sc); return; }
+  const ev = e.target.closest('[data-ev]'); if (ev) { ctl('event', ev.dataset.ev); return; }
+});
+$('#restart').addEventListener('click', () => ctl('restart'));
+$('#optSound').addEventListener('click', () => ctl('sound', !soundOn));
+$('#optVoice').addEventListener('click', () => ctl('voice', !voiceOn));
+$('#picks').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) ctl('pickSound', b.dataset.pick); });
+$('#optEng').addEventListener('click', () => ctl('voiceEngine', voiceEng === 'device' ? 'claude' : 'device'));
+$('#optTest').addEventListener('click', () => ctl('test'));
+$('#optPrev').addEventListener('click', () => { previewSound = !previewSound; audio(); ambient(); panelKey = ''; });
+$('#joinBtn').addEventListener('click', connectPhone);
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') connectPhone(); });
+$('#startDisplay').addEventListener('click', async () => {
+  started = true; if (ctrlCount > 0) okUntil = Date.now() + 3000;   // show the green Laptop connected pill once the ride screen appears unlockAudio(); $('#gate').classList.add('hide');
+  goFull();
+  const wake = async () => { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }; wake();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+});
+const pick = r => { location.hash = r; location.reload(); };
+$('#pickDisplay').addEventListener('click', () => pick('display'));
+$('#pickControl').addEventListener('click', () => pick('control'));
+$('#pickApp').addEventListener('click', () => pick('app'));
+$('#pickView').addEventListener('click', () => pick('view'));
+cv.addEventListener('click', () => { if (role !== 'view') return; if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} } else goFull(); });
+/* leave this screen and go back to the screen picker */
+function leaveScreen() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.hash = 'pick'; location.reload(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-exit]')) leaveScreen(); });
+$('#vexit').addEventListener('click', leaveScreen);
+let vIdle = 0; const vWake = () => { vIdle = Date.now(); $('#vexit').classList.remove('quiet'); };
+['mousemove', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (role === 'view') vWake(); }, { passive: true }));
+setInterval(() => { if (role === 'view' && Date.now() - vIdle > 3500) $('#vexit').classList.add('quiet'); }, 500); vWake();
+/* full screen where the browser allows it (Android, iPad, laptops); iPhone gets the home screen steps instead */
+async function goFull() { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req || document.fullscreenElement || document.webkitFullscreenElement) return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  try { await req.call(el); return true; } catch (e) { return false; } }
+$('#fsDisplay').addEventListener('click', async () => { if (!(await goFull())) $('#fshelp').hidden = false; });
+/* scooter phone: any tap brings sound back if iOS paused it */
+document.addEventListener('pointerdown', () => { if (role === 'display' && started && (!AC || AC.state !== 'running')) unlockAudio(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || role !== 'display' || !started) return; try { AC && AC.state !== 'running' && AC.resume(); } catch (e) {} try { const pr = silentEl && silentEl.play(); if (pr) pr.catch(() => {}); } catch (e) {} });
+const held = new Set();
+document.addEventListener('keydown', e => {
+  if (role !== 'control' || e.target.closest('input,textarea') || e.metaKey || e.ctrlKey) return;
+  const map = { a: 'auto', g: 'grip', ArrowUp: 'go', ArrowDown: 'brake', ArrowLeft: 'sigL', ArrowRight: 'sigR', b: 'bell', u: 'phone' }, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (map[k]) { e.preventDefault(); if (held.has(k)) return; held.add(k); ctl(map[k]); return; }
+  if (/^[0-9]$/.test(k)) { e.preventDefault(); if (e.repeat) return;   // number row and number pad
+    if (k === '0') ctl('restart'); else if (+k <= SCENARIOS.length) ctl('scenario', SCENARIOS[+k - 1].id); else { const ev = scn.events[+k - 4]; if (ev && (!ev.needs || ev.needs(S))) ctl('event', ev.id); }
+    return; }
+  if (k === 'e') { const ev = scn.events.find(x => x.when(S) && (!x.needs || x.needs(S))); if (ev) ctl('event', ev.id); }
+  else if (k === 'r') ctl('restart');
+  else if (k === 't') ctl('test');
+});
+document.addEventListener('keyup', e => held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+
+/* ---------------- layout and loop ---------------- */
+function setDpr(k) { const d = Math.min(window.devicePixelRatio || 1, 2) * Math.max(k, .5); cv.width = Math.round(VW * d); cv.height = Math.round(VH * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(probe);
+const insets = () => { const c = getComputedStyle(probe); return { t: parseFloat(c.paddingTop) || 0, b: parseFloat(c.paddingBottom) || 0 }; };
+function layout(hc, it, ib, lift = 0) {   // place the dashboard on a screen hc tall (in design px), with the Claude bar it and the home bar ib
+  const sc = $('#screen').style, dd = 852 - hc + ib - lift, pTop = 168 + it, pBot = 687 - dd;
+  sc.setProperty('--it', it + 'px'); sc.setProperty('--d', dd + 'px');
+  sc.setProperty('--tt', (336 - (pTop + pBot) / 2) + 'px');
+  const lt = it + 18, lb = 712 - dd - 18; sc.setProperty('--dl', (351 - (lt + lb) / 2) + 'px');
+  MAP.top = pTop; MAP.puckY = pBot - 70; VW = 393; VH = hc; cv.style.height = hc + 'px';
+  MP.cx = VW / 2; MP.HY = MAP.puckY - MP.G * MP.h / MP.z0; MAPB.gb = MP.G * MP.h / (VH + 20 - MP.HY) - MP.z0;
+}
+function fit() {
+  if (role === 'app') return;
+  if (role === 'view') { const w = innerWidth, h = innerHeight, d = Math.min(window.devicePixelRatio || 1, 2); VW = w; VH = h; VX = w / 2; HY = h * .42; G = Math.max(w, h * 1.5) * .8; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + 'px'; cv.style.height = h + 'px'; ctx.setTransform(d, 0, 0, d, 0, 0); return; }
+  const st = $('#stage');
+  if (role === 'display') {   // fill the whole screen: width sets the scale, the map takes whatever height there is
+    const W = st.clientWidth, H = st.clientHeight, ins = insets(); let k = W / 393, hc = H / k;
+    if (hc < 560) { k = H / 560; hc = 560; }   // phone on its side: keep the dashboard readable
+    phone.style.height = hc + 'px'; $('#screen').style.height = hc + 'px'; layout(hc, ins.t / k, ins.b / k, 40);
+    phone.style.transform = `scale(${k})`; $('#holder').style.width = 393 * k + 'px'; $('#holder').style.height = hc * k + 'px'; setDpr(k); return; }
+  layout(852, 0, 0);
+  const k = Math.min((st.clientWidth - 32) / 417, (st.clientHeight - 32) / 876, 1.15); phone.style.transform = `scale(${k})`; $('#holder').style.width = 417 * k + 'px'; $('#holder').style.height = 876 * k + 'px'; setDpr(k);
+}
+const ro = new ResizeObserver(fit); ro.observe($('#stage')); addEventListener('resize', () => { if (role === 'view') fit(); });
+let pv = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; blinkT += dt;
+  if (S && role === 'view') { physics(dt); drawView(); }
+  if (S && (role === 'display' || role === 'control')) { physics(dt); if (S.power === 'on') drawMap(); drawUI(); ambientSet(); if (role === 'control' && now - pv > 150) { pv = now; renderPanel(); } }
+  requestAnimationFrame(frame);
+}
+document.body.classList.add(role === 'choose' ? 'choosing' : role === 'app' ? 'appmode' : role === 'view' ? 'viewmode' : role);
+if (role === 'view') { document.body.appendChild(cv); cv.className = 'fpv'; }
+start('regular');
+if (role === 'display') startDisplay();
+if (role === 'control') { renderPanel(); startControl(); }
+if (role === 'app') startApp();
+if (role === 'view') startView();
+window.luneState = () => S && { power: S.power, lock: S.lock, lockT: +S.lockT.toFixed(2), route: S.route && S.route.place, mode: S.mode, step: S.step };   // for checking in the browser console
+if (window.claude && role === 'display') { try { window.claude.use('tts').then(t => { tts = t; if (t) try { t.onState(s => { if (s && s.state === 'speaking') ttsTalk = true; }); } catch (e) {} }).catch(() => {}); } catch (e) {} }
+fit();
+requestAnimationFrame(t => { last = t; frame(t); });
+}
+</script>
+</body>
+</html>

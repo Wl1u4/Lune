@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>lune App Prototype</title>
+<!--
+  lune app prototype (CMU Wushi) — rebuilt from the Figma "App Design" page.
+  Open this file with a double-click. It needs internet once for the font and the 3D library.
+
+  Where things are:
+    1. COLOURS + TYPE ........ the :root tokens right below (night) and .phone.day (day mode)
+    2. SCREENS ............... the <section class="screen"> blocks in the <body>, in flow order
+    3. FLOW / BEHAVIOUR ...... the <script type="module"> at the bottom (search for "FLOW")
+    4. 3D SCOOTER ............ model/scooter3d.js (camera poses, lights, drag) + model/lune_model.js (the scooter itself)
+    5. TEXT FOR THE GPS NOTICE  search for "GPS notice"
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- 1. COLOURS + TYPE (from the Figma variables) ---------- */
+  :root {
+    --page: #05070d;
+    --bg-top: #16213f; --bg: #0b1020;           /* screen background gradient */
+    --surface: #141a2e; --line: #2e3856; --line-strong: #6f7a9a;
+    --chip: #1f2740;                              /* round icon holders */
+    --text: #f4f1ea; --muted: #a7aec2;
+    --primary: #5ac8fa; --on-primary: #0b1020;    /* main buttons, active tab */
+    --accent: #5ac8fa;                            /* glows, rings, checks */
+    --sky-opacity: 1;
+    --font: "Inter", -apple-system, system-ui, sans-serif;
+  }
+  .phone.day {
+    --bg-top: #ffffff; --bg: #f4f1ea;
+    --surface: #ffffff; --line: #d8d3c6; --line-strong: #7f7968;
+    --chip: #e9e5db; --text: #0b1020; --muted: #555b6e;
+    --primary: #0b1020; --on-primary: #f4f1ea;
+    --sky-opacity: 0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--page); color: #f4f1ea; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  body { display: flex; align-items: center; justify-content: center; gap: 40px; overflow: hidden; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  svg { display: block; flex: none; }
+
+  /* ---------- phone frame (402 x 874, scaled to fit the window) ---------- */
+  .phone-wrap { width: 402px; height: 874px; flex: none; transform-origin: center; }
+  .phone {
+    position: relative; width: 402px; height: 874px; border-radius: 48px; overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 60%, var(--bg) 100%);
+    color: var(--text); box-shadow: 0 0 0 10px #1b1d22, 0 0 0 11px #3a3d45, 0 40px 80px rgba(0,0,0,.6);
+    user-select: none; -webkit-user-select: none;
+  }
+  .phone::before { /* night sky (AI generated image from the Figma file) */
+    content: ""; position: absolute; inset: 0; background: url(assets/night-sky.png) center / cover; mix-blend-mode: lighten;
+    opacity: var(--sky-opacity); pointer-events: none; transition: opacity .4s;
+  }
+  .statusbar { position: absolute; top: 0; left: 0; right: 0; height: 54px; padding: 12px 30px 0 36px; display: flex; align-items: center; justify-content: space-between; z-index: 20; font-weight: 600; font-size: 17px; pointer-events: none; }
+  .statusbar .icons { display: flex; gap: 6px; align-items: center; }
+  .home-indicator { position: absolute; left: 131px; bottom: 8px; width: 140px; height: 5px; border-radius: 3px; background: var(--text); z-index: 20; pointer-events: none; }
+
+  /* ---------- screens ---------- */
+  .screen { position: absolute; inset: 0; padding: 62px 24px 0; display: flex; flex-direction: column; gap: 24px; opacity: 0; pointer-events: none; transition: opacity .28s ease, transform .28s ease; transform: translateX(16px); }
+  .screen.active { opacity: 1; pointer-events: auto; transform: none; }
+  .screen.leaving { transform: translateX(-16px); }
+  .screen.overlay { background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 60%, var(--bg) 100%); z-index: 5; transform: translateY(24px); }
+  .screen.overlay.active { transform: none; }
+
+  .topbar { height: 48px; display: flex; align-items: center; justify-content: space-between; flex: none; }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .round-btn { width: 48px; height: 48px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--text); }
+  .round-btn:active { transform: scale(.96); }
+  .spacer48 { width: 48px; height: 48px; }
+  .battery-pill { height: 47px; padding: 10px 16px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+  .battery-pill .div { width: 2px; height: 18px; background: var(--line-strong); }
+
+  .btn { height: 72px; border-radius: 999px; background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 22px; font-weight: 600; flex: none; position: relative; transition: transform .1s, filter .2s; }
+  .btn:active { transform: scale(.98); filter: brightness(.95); }
+  .btn.secondary { background: var(--surface); color: var(--text); border: 1.5px solid var(--line-strong); }
+  .btn.busy { background: var(--chip); color: var(--text); border: 1.5px solid var(--line-strong); flex-direction: column; gap: 6px; pointer-events: none; }
+  .btn.small { height: 60px; font-size: 17px; gap: 8px; }
+  .btn.small.big-label { font-size: 22px; }
+  .progress { width: 64px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 30%, transparent); overflow: hidden; position: relative; }
+  .progress::after { content: ""; position: absolute; top: 0; left: 0; width: 24px; height: 4px; border-radius: 2px; background: var(--text); animation: prog 1s ease-in-out infinite alternate; }
+  @keyframes prog { to { transform: translateX(40px); } }
+
+  .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px; }
+  .icon-holder { width: 44px; height: 44px; border-radius: 999px; background: var(--chip); display: grid; place-items: center; flex: none; }
+  .label-caps { font-size: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .list { padding: 4px 16px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px 0; width: 100%; text-align: left; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .row .t1 { font-size: 17px; font-weight: 600; } .row .t2 { font-size: 17px; color: var(--muted); }
+  .row .end { font-size: 17px; font-weight: 600; }
+  button.row:active { opacity: .7; }
+
+  /* ---------- home ---------- */
+  .vehicle { position: relative; height: 275px; flex: none; }
+  .stage { position: absolute; left: -24px; top: -20px; width: 402px; height: 320px; }
+  .scooter3d { display: block; touch-action: pan-y; }
+  .scooter3d.draggable { cursor: grab; } .scooter3d.dragging { cursor: grabbing; }
+  .angle-btn { position: absolute; top: 116px; width: 40px; height: 40px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line-strong); display: grid; place-items: center; z-index: 2; }
+  .angle-btn.prev { left: 0; } .angle-btn.next { right: 0; }
+  .state { text-align: center; flex: none; height: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .state .word { font-size: 56px; font-weight: 700; letter-spacing: -2px; line-height: 60px; }
+  .state .sub { font-size: 17px; font-weight: 500; color: var(--muted); line-height: 24px; }
+  .quick { display: flex; gap: 12px; height: 115px; flex: none; }
+  .quick .card { flex: 1; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; font-size: 17px; font-weight: 600; }
+  .quick .card:active { transform: scale(.98); }
+  .quick { gap: 10px; } .quick .card { padding: 14px; font-size: 15px; min-width: 0; }
+  .quick .card small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .quick .card.playing { border-color: var(--primary); } .quick .card.playing .icon-holder { background: var(--primary); color: var(--on-primary); }
+
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; padding: 8px 24px; z-index: 6; }
+  .tabs { height: 75px; padding: 8px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); display: flex; gap: 4px; }
+  .tab { flex: 1; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600; color: var(--muted); }
+  .tab.on { background: var(--primary); color: var(--on-primary); }
+
+  /* ---------- unlock flow ---------- */
+  .tapview { position: relative; height: 495px; flex: none; }
+  .tapview .stage3d { position: absolute; left: -24px; top: 0; width: 402px; height: 495px; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+  .tap-state { text-align: center; flex: none; }
+  .tap-state h2 { margin: 0 0 4px; font-size: 28px; font-weight: 700; line-height: 34px; }
+  .tap-state p { margin: 0; font-size: 17px; font-weight: 500; color: var(--muted); }
+  .tap-state .progress { margin: 18px auto 0; }
+  /* tap hint drawn over the 3D view; JS keeps it on the scooter's tap sign */
+  .hint { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .hint.show { opacity: 1; }
+  .hint .ring { position: absolute; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 2.5px dashed var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+  .hint .dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hint .phone-icon { position: absolute; margin: -75px 0 0 74px; transition: margin .5s ease, transform .5s ease; }
+  .hint.on-stem .phone-icon { margin: -61px 0 0 -42px; }
+  .hint .halo { position: absolute; width: 170px; height: 170px; margin: -71px 0 0 -85px; border-radius: 50%; background: radial-gradient(color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%); opacity: 0; transition: opacity .6s; }
+  .hint.on-stem .halo { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.25); opacity: .45; } }
+
+  /* ---------- find scooter / maps ---------- */
+  .map { height: 579px; flex: none; border-radius: 24px; border: 1.5px solid var(--line); overflow: hidden; background: var(--surface); }
+  .map img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .loc { display: flex; justify-content: space-between; font-size: 17px; height: 24px; flex: none; }
+  .loc b { font-weight: 600; } .loc span { color: var(--muted); font-weight: 500; }
+  .actions2 { display: flex; gap: 12px; }
+  .actions2 .btn { flex: 1; }
+
+  /* ---------- charge ---------- */
+  .range { text-align: center; padding: 16px 0; display: flex; flex-direction: column; gap: 16px; }
+  .range .val { font-size: 56px; font-weight: 700; letter-spacing: -2px; line-height: 60px; }
+  .range .val small { font-size: 20px; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+  .bar { height: 14px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 48%; border-radius: 999px; background: var(--accent); }
+  .caption { display: flex; justify-content: space-between; font-size: 17px; }
+
+  /* ---------- places ---------- */
+  .places h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .search { height: 60px; padding: 0 16px; display: flex; align-items: center; gap: 12px; border-radius: 20px; background: var(--surface); border: 1.5px solid var(--line-strong); color: var(--muted); font-size: 17px; font-weight: 500; }
+
+  /* ---------- GPS notice (shown after Set destination) ---------- */
+  .toast { position: absolute; left: 16px; top: 58px; width: 370px; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px;
+    border-radius: 20px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
+    transform: translateY(-140%); opacity: 0; transition: transform .45s cubic-bezier(.2,.9,.3,1.2), opacity .3s; cursor: pointer; }
+  .toast.show { transform: none; opacity: 1; }
+  .toast .thumb { width: 40px; height: 62px; border-radius: 8px; object-fit: cover; object-position: top; border: 1px solid rgba(255,255,255,.15); flex: none; }
+  .toast .title { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; }
+  .toast .live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .toast .body { margin-top: 2px; font-size: 14px; line-height: 19px; font-weight: 500; color: var(--muted); }
+
+  /* ---------- welcome ---------- */
+  .welcome { justify-content: center; align-items: center; padding-bottom: 100px; }
+  .welcome .tagline { font-size: 20px; font-weight: 600; color: var(--muted); }
+  .welcome .btn { position: absolute; left: 24px; right: 24px; bottom: 101px; }
+
+  /* ---------- prototype panel (outside the phone, for the team) ---------- */
+  .panel { width: 230px; flex: none; font-size: 13px; color: #c9cede; display: flex; flex-direction: column; gap: 14px; }
+  .panel h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #7f879c; font-weight: 600; }
+  .panel .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .panel button { padding: 6px 10px; border-radius: 8px; border: 1px solid #2e3856; background: #11162a; color: #e3e6ef; font-size: 12.5px; }
+  .panel button.on { background: #5ac8fa; border-color: #5ac8fa; color: #0b1020; }
+  .panel p { margin: 0; color: #7f879c; line-height: 1.45; }
+  @media (max-width: 760px) { .panel { display: none; } }
+  /* inside the live test prototype (#embed): no team panel, phone fills the screen */
+  body.embed { background: #0b1020; }
+  body.embed .panel { display: none; }
+  @media (max-width: 600px) { body.embed .phone { border-radius: 0; box-shadow: none; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<!-- the 3D scooter (classic scripts so the file works from a double-click) -->
+<script src="model/lune_model.js"></script>
+<script src="model/scooter_screens.js"></script>
+<script src="model/scooter3d.js"></script>
+</head>
+<body>
+
+<aside class="panel" aria-label="Prototype panel">
+  <div><h3>lune prototype</h3><p>Click through the phone like the real app. Drag the scooter to turn it.</p></div>
+  <div><h3>Jump to</h3><div class="grid" id="jump"></div></div>
+  <div><h3>Look</h3><div class="grid"><button id="dayToggle">Day mode</button><button id="restart">Restart</button></div></div>
+  <div><h3>Scooter lights (preview)</h3><div class="grid" id="lightBtns"></div></div>
+</aside>
+
+<div class="phone-wrap" id="phoneWrap">
+<div class="phone" id="phone">
+
+  <!-- status bar -->
+  <div class="statusbar"><span>9:41</span>
+    <span class="icons">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="1" y="11" width="3" height="5" rx="1"/><rect x="5.5" y="8" width="3" height="8" rx="1"/><rect x="10" y="5" width="3" height="11" rx="1"/><rect x="14.5" y="2" width="3" height="14" rx="1"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>
+      <svg width="26" height="18" viewBox="0 0 26 18" fill="none"><rect x="1" y="3.5" width="21" height="11" rx="3.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="5.5" width="17" height="7" rx="2" fill="currentColor"/><path d="M24 7.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <!-- GPS notice: shown on Home after "Set destination" -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <img class="thumb" src="assets/scooter-screens/screen_manual.png" alt="Navigation on the scooter's screen" />
+    <div><div class="title"><span class="live"></span><span id="toastTitle">GPS started on your scooter</span></div><div class="body" id="toastBody"></div></div>
+  </div>
+
+  <!-- 00 Welcome -->
+  <section class="screen welcome" id="welcome">
+    <div data-icon="logo"></div>
+    <div class="tagline">Night rides, seen and safe.</div>
+    <button class="btn" data-go="home">Get started</button>
+  </section>
+
+  <!-- 01 Home (locked / unlocked / locking are states of this one screen) -->
+  <section class="screen" id="home">
+    <div class="topbar"><div class="battery-pill"><span data-icon="battery"></span>48%<span class="div"></span>28 mi</div><button class="round-btn" aria-label="Menu" data-icon="menu"></button></div>
+    <div class="vehicle">
+      <div class="stage" id="homeStage" title="Drag to turn the scooter"></div>
+      <button class="angle-btn prev" id="prevAngle" aria-label="Previous angle" data-icon="chevL"></button>
+      <button class="angle-btn next" id="nextAngle" aria-label="Next angle" data-icon="chevR"></button>
+    </div>
+    <div class="state"><div class="word" id="stateWord">Locked</div><div class="sub" id="stateSub">Parked on Mill St</div></div>
+    <button class="btn" id="primary"></button>
+    <div class="quick">
+      <button class="card" data-go="find"><span class="icon-holder" data-icon="find"></span>Find scooter</button>
+      <button class="card" data-go="charge"><span class="icon-holder" data-icon="zap"></span>Charge</button>
+      <button class="card" id="musicCard" aria-label="Play party music"><span class="icon-holder" data-icon="music"></span><span><span id="musicName">Party</span><small id="musicSub">Tap to play</small></span></button>
+    </div>
+    <nav class="dock"><div class="tabs"><button class="tab on"><span data-icon="scooter"></span>Scooter</button><button class="tab" data-go="places"><span data-icon="mappin"></span>Places</button></div></nav>
+  </section>
+
+  <!-- 02 Unlock, tap phone -->
+  <section class="screen" id="tap">
+    <div class="topbar"><button class="round-btn" data-back aria-label="Back" data-icon="back"></button><div class="battery-pill"><span data-icon="battery"></span>48%<span class="div"></span>28 mi</div></div>
+    <div class="tapview" id="tapView">
+      <div class="stage3d" id="tapStage"></div>
+      <div class="hint" id="tapHint"><span class="ring"></span><span class="dot"></span><span class="phone-icon" data-icon="phone"></span></div>
+    </div>
+    <div class="tap-state"><h2>Tap your phone below the screen</h2><p>On the stem, facing you</p></div>
+  </section>
+
+  <!-- 02 Unlock, unlocking -->
+  <section class="screen" id="unlocking">
+    <div class="topbar"><button class="round-btn" data-back aria-label="Back" data-icon="back"></button><div class="battery-pill"><span data-icon="battery"></span>48%<span class="div"></span>28 mi</div></div>
+    <div class="tapview" style="height:507px">
+      <div class="stage3d" id="unlockingStage"></div>
+      <div class="hint on-stem show" id="unlockHint"><span class="halo"></span><span class="phone-icon" data-icon="phone"></span></div>
+    </div>
+    <div class="tap-state"><h2>Unlocking…</h2><p>Keep your phone on the stem</p><div class="progress"></div></div>
+  </section>
+
+  <!-- 03 Unlock, unlocked -->
+  <section class="screen" id="unlocked">
+    <div class="topbar"><button class="round-btn" id="unlockedBack" aria-label="Back" data-icon="back"></button><div class="battery-pill"><span data-icon="battery"></span>48%<span class="div"></span>28 mi</div></div>
+    <div class="tapview" style="height:503px"><div class="stage3d" id="unlockedStage"></div></div>
+    <div class="state" style="margin-top:-0px"><div class="word">Unlocked</div><div class="sub">Headlight is on</div></div>
+    <button class="btn" id="doneBtn">Done</button>
+  </section>
+
+  <!-- 04 Find scooter -->
+  <section class="screen" id="find">
+    <div class="topbar"><button class="round-btn" data-back aria-label="Back" data-icon="back"></button><h1>Find scooter</h1><span class="spacer48"></span></div>
+    <div class="map"><img src="assets/maps/find-scooter.png" alt="Map to your scooter" /></div>
+    <div class="loc"><b>Parked on Mill St</b><span>2 min walk</span></div>
+    <div class="actions2">
+      <button class="btn small" id="flashBtn"><span data-icon="flash"></span><span>Flash lights</span></button>
+      <button class="btn small secondary" id="ringBtn"><span data-icon="ring"></span><span>Ring</span></button>
+    </div>
+  </section>
+
+  <!-- 05 Charge -->
+  <section class="screen" id="charge">
+    <div class="topbar"><button class="round-btn" data-back aria-label="Back" data-icon="back"></button><h1>Charge</h1><span class="spacer48"></span></div>
+    <div class="range">
+      <div><div class="label-caps">Range left</div><div class="val">28<small>mi</small></div></div>
+      <div class="bar"><i></i></div>
+      <div class="caption"><b style="font-weight:600">48% battery</b><span style="color:var(--muted)">58 mi when full</span></div>
+    </div>
+    <div class="card list"><div class="row"><span class="icon-holder" data-icon="house"></span><span class="txt"><span class="t1">Enough to get home</span><span class="t2">Home is 4.1 mi away</span></span><span data-icon="check"></span></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px"><div class="label-caps">Nearest chargers</div>
+      <div class="card list">
+        <div class="row"><span class="icon-holder" data-icon="zap"></span><span class="txt"><span class="t1">Mill St Garage</span><span class="t2">2 ports open</span></span><span class="end">0.3 mi</span></div>
+        <div class="row"><span class="icon-holder" data-icon="zap"></span><span class="txt"><span class="t1">Forbes Ave Hub</span><span class="t2">5 ports open</span></span><span class="end">0.9 mi</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 Places -->
+  <section class="screen places" id="places">
+    <div class="topbar"><div class="battery-pill"><span data-icon="battery"></span>48%<span class="div"></span>28 mi</div><button class="round-btn" aria-label="Menu" data-icon="menu"></button></div>
+    <h1>Where to?</h1>
+    <div class="search"><span data-icon="search"></span>Search a place</div>
+    <div style="display:flex;flex-direction:column;gap:12px"><div class="label-caps">Saved places</div>
+      <div class="card list">
+        <button class="row" data-place="home"><span class="icon-holder" data-icon="house"></span><span class="txt"><span class="t1">Home</span><span class="t2">12 min ride</span></span><span class="end">4.1 mi</span></button>
+        <button class="row" data-place="work"><span class="icon-holder" data-icon="briefcase"></span><span class="txt"><span class="t1">Work</span><span class="t2">8 min ride</span></span><span class="end">2.3 mi</span></button>
+        <button class="row" data-place="jo"><span class="icon-holder" data-icon="music"></span><span class="txt"><span class="t1">Jo's party</span><span class="t2">9 min ride</span></span><span class="end">2.4 mi</span></button>
+      </div>
+    </div>
+    <nav class="dock"><div class="tabs"><button class="tab" data-back><span data-icon="scooter"></span>Scooter</button><button class="tab on"><span data-icon="mappin"></span>Places</button></div></nav>
+  </section>
+
+  <!-- 06a–c Map (opens over Places) -->
+  <section class="screen overlay" id="map">
+    <div class="topbar"><button class="round-btn" data-back aria-label="Back" data-icon="back"></button><h1 id="mapTitle">Home</h1><span class="spacer48"></span></div>
+    <div class="map"><img id="mapImg" src="assets/maps/home.png" alt="" /></div>
+    <div class="loc"><b id="mapDetail">4.1 mi</b><span id="mapTime">12 min ride</span></div>
+    <button class="btn small big-label" id="mapAction">Set destination</button>
+  </section>
+
+  <div class="home-indicator"></div>
+</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------- icons (exported from the Figma file; colours follow the text colour) ---------- */
+const I = (w, body, sw = 2) => `<svg width="${w}" height="${w}" viewBox="0 0 ${w} ${w}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICONS = {
+  battery: I(24, '<path d="M4.5 7H16.5C17.88 7 19 8.12 19 9.5V14.5C19 15.88 17.88 17 16.5 17H4.5C3.12 17 2 15.88 2 14.5V9.5C2 8.12 3.12 7 4.5 7Z"/><rect x="4.5" y="9.5" width="6" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M22 11V13"/>'),
+  menu: I(22, '<path d="M3.67 11H18.33M3.67 5.5H18.33M3.67 16.5H18.33"/>'),
+  unlock: I(28, '<path d="M5.83 12.83H22.17C23.46 12.83 24.5 13.88 24.5 15.17V23.33C24.5 24.62 23.46 25.67 22.17 25.67H5.83C4.54 25.67 3.5 24.62 3.5 23.33V15.17C3.5 13.88 4.54 12.83 5.83 12.83Z"/><path d="M8.17 12.83V8.17C8.17 6.72 8.7 5.32 9.67 4.25C10.64 3.18 11.97 2.5 13.41 2.36C14.85 2.21 16.3 2.61 17.46 3.46C18.62 4.32 19.43 5.58 19.72 7"/>', 2.25),
+  lock: I(28, '<path d="M5.83 12.83H22.17C23.46 12.83 24.5 13.88 24.5 15.17V23.33C24.5 24.62 23.46 25.67 22.17 25.67H5.83C4.54 25.67 3.5 24.62 3.5 23.33V15.17C3.5 13.88 4.54 12.83 5.83 12.83Z"/><path d="M8.17 12.83V8.17C8.17 6.62 8.78 5.14 9.88 4.04C10.97 2.95 12.45 2.33 14 2.33C15.55 2.33 17.03 2.95 18.12 4.04C19.22 5.14 19.83 6.62 19.83 8.17V12.83"/>', 2.25),
+  find: I(22, '<path d="M2.75 10.08L20.17 1.83L11.92 19.25L10.08 11.92L2.75 10.08Z"/>'),
+  zap: I(22, '<path d="M3.67 12.83C3.31 12.84 2.99 12.63 2.84 12.31C2.69 11.99 2.73 11.61 2.95 11.34L12.03 1.99C12.17 1.83 12.4 1.79 12.59 1.89C12.78 1.99 12.87 2.21 12.82 2.41L11.06 7.93C10.95 8.21 10.99 8.53 11.16 8.77C11.33 9.02 11.62 9.17 11.92 9.17H18.33C18.69 9.16 19.01 9.37 19.16 9.69C19.31 10.01 19.27 10.39 19.05 10.66L9.97 20.01C9.83 20.17 9.6 20.21 9.41 20.11C9.22 20.01 9.13 19.79 9.18 19.59L10.95 14.07C11.05 13.79 11.01 13.47 10.84 13.23C10.67 12.98 10.38 12.83 10.08 12.83H3.67Z"/>'),
+  scooter: I(22, '<circle cx="17.94" cy="16.78" r="2.31"/><circle cx="4.06" cy="16.78" r="2.31"/><path d="M6.38 16.78H12.16C12.38 15.33 13.07 13.99 14.1 12.95C15.14 11.91 16.49 11.23 17.94 11V5.22C17.94 4.61 17.69 4.02 17.26 3.58C16.83 3.15 16.24 2.91 15.63 2.91H14.47"/>'),
+  mappin: I(22, '<path d="M18.33 9.17C18.33 13.74 13.26 18.51 11.55 19.98C11.39 20.1 11.2 20.17 11 20.17C10.8 20.17 10.61 20.1 10.45 19.98C8.74 18.51 3.67 13.74 3.67 9.17C3.67 7.22 4.44 5.36 5.81 3.98C7.19 2.61 9.06 1.83 11 1.83C12.94 1.83 14.81 2.61 16.19 3.98C17.56 5.36 18.33 7.22 18.33 9.17Z"/><circle cx="11" cy="9.17" r="2.75"/>'),
+  back: I(22, '<path d="M13.75 16.5L8.25 11L13.75 5.5"/>'),
+  chevL: I(20, '<path d="M12.5 15L7.5 10L12.5 5"/>'),
+  chevR: I(20, '<path d="M7.5 15L12.5 10L7.5 5"/>'),
+  flash: I(22, '<circle cx="11" cy="11" r="3.67"/><path d="M11 1.83V3.67M11 18.33V20.17M4.52 4.52L5.81 5.81M16.19 16.19L17.48 17.48M1.83 11H3.67M18.33 11H20.17M5.81 16.19L4.52 17.48M17.48 4.52L16.19 5.81"/>', 2.25),
+  ring: I(22, '<path d="M5.5 7.33C5.5 5.87 6.08 4.48 7.11 3.44C8.14 2.41 9.54 1.83 11 1.83C12.46 1.83 13.86 2.41 14.89 3.44C15.92 4.48 16.5 5.87 16.5 7.33C16.5 13.75 19.25 15.58 19.25 15.58H2.75C2.75 15.58 5.5 13.75 5.5 7.33Z"/><path d="M9.44 19.25C9.6 19.53 9.82 19.76 10.09 19.92C10.37 20.09 10.68 20.17 11 20.17C11.32 20.17 11.63 20.09 11.91 19.92C12.18 19.76 12.4 19.53 12.56 19.25"/>', 2.25),
+  house: I(22, '<path d="M13.75 19.25V11.92C13.75 11.41 13.34 11 12.83 11H9.17C8.66 11 8.25 11.41 8.25 11.92V19.25"/><path d="M2.75 9.17C2.75 8.63 2.98 8.11 3.4 7.77L9.82 2.27C10.48 1.69 11.52 1.69 12.18 2.27L18.6 7.77C19.02 8.11 19.25 8.63 19.25 9.17V17.42C19.25 18.43 18.43 19.25 17.42 19.25H4.58C3.57 19.25 2.75 18.43 2.75 17.42V9.17Z"/>'),
+  briefcase: I(22, '<path d="M14.67 18.33V3.67C14.67 2.65 13.85 1.83 12.83 1.83H9.17C8.15 1.83 7.33 2.65 7.33 3.67V18.33"/><rect x="1.83" y="5.5" width="18.33" height="12.83" rx="1.83"/>'),
+  music: I(22, '<path d="M8.25 16.5V4.58L19.25 2.75V14.67"/><circle cx="5.5" cy="16.5" r="2.75"/><circle cx="16.5" cy="14.67" r="2.75"/>'),
+  search: I(24, '<circle cx="11" cy="11" r="8"/><path d="M21 21L16.7 16.7"/>'),
+  check: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17L4 12"/></svg>`,
+  phone: `<svg width="84" height="150" viewBox="0 0 84 150" fill="none"><rect x="2" y="2" width="80" height="146" rx="18" fill="#0b1020" stroke="#f4f1ea" stroke-width="3"/><rect x="30" y="11" width="24" height="6" rx="3" fill="#a7aec2"/>
+    <g stroke="#5ac8fa" stroke-width="3" stroke-linecap="round"><path d="M50 68a10 10 0 0 0 0 14"/><path d="M43 61a20 20 0 0 0 0 28"/><path d="M36 54a30 30 0 0 0 0 42"/></g><circle cx="57" cy="75" r="3.5" fill="#5ac8fa"/></svg>`,
+  logo: `<svg width="251" height="81" viewBox="0 0 251 81" fill="none"><path d="M38 2.5C38.5 2.5 39 2.51 39.49 2.53C28.68 7.74 21.23 18.79 21.23 31.59C21.23 49.39 35.66 63.82 53.46 63.82C60.2 63.82 66.45 61.76 71.62 58.23C65.25 70.28 52.58 78.5 38 78.5C17.01 78.5 0 61.49 0 40.5C0 19.51 17.01 2.5 38 2.5Z" fill="currentColor"/><path d="M59.49 10.1C62.28 19.98 68.61 26.31 78.49 29.1C68.61 31.89 62.28 38.22 59.49 48.1C56.7 38.22 50.37 31.89 40.49 29.1C50.37 26.31 56.7 19.98 59.49 10.1Z" fill="#5AC8FA" stroke="#5AC8FA" stroke-width="3.93" stroke-linejoin="round"/><path d="M111.8 70V11.68H120.71V70H111.8ZM144.97 70.81C141.67 70.81 138.73 70.08 136.14 68.62C133.6 67.17 131.6 65.17 130.14 62.63C128.74 60.04 128.04 57.07 128.04 53.72V31.12H136.95V53.31C136.95 55.2 137.24 56.82 137.84 58.17C138.49 59.47 139.4 60.47 140.59 61.17C141.83 61.87 143.29 62.22 144.97 62.22C147.56 62.22 149.53 61.47 150.88 59.96C152.28 58.39 152.99 56.18 152.99 53.31V31.12H161.9V53.72C161.9 57.12 161.17 60.12 159.71 62.71C158.3 65.25 156.33 67.25 153.8 68.7C151.26 70.11 148.31 70.81 144.97 70.81ZM195.88 70V47.56C195.88 44.97 195.05 42.84 193.37 41.16C191.75 39.49 189.65 38.65 187.05 38.65C185.33 38.65 183.79 39.03 182.44 39.79C181.09 40.54 180.03 41.6 179.28 42.95C178.52 44.3 178.14 45.84 178.14 47.56L174.66 45.62C174.66 42.65 175.31 40.03 176.61 37.76C177.9 35.44 179.68 33.63 181.95 32.34C184.27 30.99 186.87 30.31 189.73 30.31C192.64 30.31 195.24 31.07 197.5 32.58C199.77 34.04 201.55 35.95 202.85 38.33C204.15 40.65 204.79 43.08 204.79 45.62V70H195.88ZM169.23 70V31.12H178.14V70H169.23ZM230.29 70.81C226.4 70.81 222.89 69.95 219.76 68.22C216.68 66.44 214.23 64.01 212.39 60.93C210.61 57.85 209.72 54.39 209.72 50.56C209.72 46.73 210.61 43.3 212.39 40.27C214.17 37.2 216.57 34.77 219.6 32.98C222.68 31.2 226.08 30.31 229.8 30.31C233.42 30.31 236.61 31.15 239.36 32.82C242.17 34.5 244.36 36.79 245.92 39.71C247.54 42.62 248.35 45.94 248.35 49.67C248.35 50.32 248.3 50.99 248.19 51.69C248.14 52.34 248.03 53.07 247.87 53.88H215.95V46.59H243.25L239.93 49.51C239.82 47.13 239.36 45.13 238.55 43.51C237.74 41.89 236.58 40.65 235.07 39.79C233.61 38.92 231.8 38.49 229.64 38.49C227.37 38.49 225.4 38.98 223.73 39.95C222.06 40.92 220.76 42.3 219.84 44.08C218.92 45.81 218.46 47.89 218.46 50.32C218.46 52.75 218.95 54.88 219.92 56.72C220.89 58.55 222.27 59.98 224.05 61.01C225.84 61.98 227.89 62.47 230.21 62.47C232.21 62.47 234.04 62.12 235.72 61.41C237.45 60.71 238.9 59.69 240.09 58.34L245.76 64.09C243.87 66.3 241.58 67.98 238.88 69.11C236.18 70.24 233.31 70.81 230.29 70.81Z" fill="currentColor"/></svg>`,
+};
+document.querySelectorAll('[data-icon]').forEach((el) => { el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.icon] || ''); });
+
+/* ---------- 3D scooter ---------- */
+const s3d = window.createScooter3D(THREE, { RoomEnvironment });
+// Camera poses (see model/scooter3d.js). a = angle: 0 front, 45 angled, 180 rider view.
+const HOME   = (a) => ({ t: [0, 530, 0], a, el: 10, R: 3350 });   // Home screen framing
+const RIDER  = { t: [390, 890, 0], a: 180, el: 28, R: 1980 };      // looking down at the screen + tap sign
+const FRONT34 = { t: [0, 540, 0], a: 330, el: 10, R: 3350 };       // end of the Unlocked spin (headlight on)
+
+/* ---------- app state ---------- */
+const PLACES = {
+  home: { name: 'Home', map: 'assets/maps/home.png', detail: '4.1 mi', time: '12 min ride', action: 'Set destination' },
+  work: { name: 'Work', map: 'assets/maps/work.png', detail: '2.3 mi', time: '8 min ride', action: 'Set destination' },
+  jo:   { name: "Jo's party", map: 'assets/maps/jo.png', detail: '2.4 mi', time: '9 min ride', action: 'Set destination' },
+};
+const state = { lock: 'locked', dest: null, place: null, homeAngle: 45, busy: false };
+/* ---------- LIVE LINK: taps here drive the scooter display (through the page that holds this app) ---------- */
+const EMBED = location.hash === '#embed';
+if (EMBED) document.body.classList.add('embed');
+let lastLocal = 0;
+function tell(act, arg) { lastLocal = Date.now(); if (EMBED) try { window.parent.postMessage({ type: 'lune-cmd', act, arg: arg ?? null }, '*'); } catch (e) {} }
+const $ = (id) => document.getElementById(id);
+const stack = [];
+let current = null;
+
+/* ---------- navigation ---------- */
+function show(id, { push = true, replace = false } = {}) {
+  const prev = current;
+  if (prev && prev !== id) {
+    $(prev).classList.remove('active');
+    if (push && !replace) stack.push(prev);
+  }
+  current = id; $(id).classList.add('active');
+  onEnter[id]?.(prev);
+}
+function back() { if (stack.length) show(stack.pop(), { push: false }); }
+function backTo(id) { while (stack.length && stack[stack.length - 1] !== id) stack.pop(); stack.pop(); show(id, { push: false }); }
+
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go) { show(go.dataset.go); return; }
+  if (e.target.closest('[data-back]')) back();
+});
+
+/* ---------- FLOW: what each screen does when it opens ---------- */
+const onEnter = {
+  home(prev) {
+    s3d.mount($('homeStage'));
+    renderHome();
+    if (prev === 'unlocked') {                       // just unlocked: spin from the angled view to the front
+      s3d.setPose(HOME(45)); s3d.enableDrag(false);
+      s3d.setLights(scooterLightMode(), 1); s3d.setScreen(scooterScreen());
+      s3d.animateTo(HOME(360), 1720, { delay: 400 }).then(() => s3d.enableDrag(true));
+    } else if (!state.busy) {
+      s3d.setPose(HOME(state.lock === 'unlocked' ? 0 : state.homeAngle));
+      s3d.setLights(scooterLightMode(), 1); s3d.setScreen(scooterScreen());
+      s3d.enableDrag(true);
+    }
+  },
+  tap() {                                            // angled view -> rider view, then show where to tap
+    s3d.mount($('tapStage')); s3d.enableDrag(false);
+    s3d.setPose(HOME(45)); s3d.setLights('locked', 1); s3d.setScreen('locked');
+    $('tapHint').classList.remove('show');
+    s3d.animateTo(RIDER, 1200, { delay: 350 }).then(() => { if (current === 'tap') $('tapHint').classList.add('show'); });
+  },
+  unlocking() {                                      // phone on the stem, lights fade on
+    s3d.mount($('unlockingStage')); s3d.setPose(RIDER); s3d.enableDrag(false);
+    setTimeout(() => { s3d.setLights('unlocked', 600); s3d.setScreen('unlocked'); }, 150);
+    setTimeout(() => { if (current === 'unlocking') { state.lock = 'unlocked'; show('unlocked', { replace: true }); } }, 1300);
+  },
+  unlocked() {                                       // lit scooter turns from the rider view to the front
+    s3d.mount($('unlockedStage')); s3d.setPose(RIDER); s3d.enableDrag(false);
+    s3d.setLights('unlocked', 1); s3d.setScreen(scooterScreen());
+    s3d.animateTo(FRONT34, 1200, { delay: 500 });
+  },
+};
+
+// keep the tap ring / phone on the scooter's tap sign while the camera moves
+s3d.onFrame(() => {
+  const hint = current === 'tap' ? $('tapHint') : current === 'unlocking' ? $('unlockHint') : null;
+  if (!hint) return;
+  const p = s3d.project('tap_to_unlock_sign'); if (!p) return;
+  hint.style.left = (p.x - 24) + 'px'; hint.style.top = p.y + 'px';   // stage starts 24px left of the tap view
+});
+
+/* ---------- Home ---------- */
+function scooterLightMode() { return state.lock === 'locked' ? 'locked' : 'unlocked'; }
+function scooterScreen() { return state.lock === 'locked' ? 'locked' : state.dest ? 'manual' : 'unlocked'; }
+function homeSub() { return state.dest ? `Destination: ${PLACES[state.dest].name}` : state.lock === 'locked' ? 'Parked on Mill St' : 'Ready to ride'; }
+function renderHome() {
+  const b = $('primary');
+  $('stateWord').textContent = state.lock === 'locked' ? 'Locked' : 'Unlocked';
+  $('stateSub').textContent = homeSub();
+  b.className = 'btn' + (state.lock === 'unlocked' ? ' secondary' : state.lock === 'locking' ? ' busy' : '');
+  b.innerHTML = state.lock === 'locked' ? `${ICONS.unlock}<span>Unlock scooter</span>`
+              : state.lock === 'unlocked' ? `${ICONS.lock}<span>Lock scooter</span>`
+              : `<span style="display:flex;gap:12px;align-items:center">${ICONS.lock}<span>Locking…</span></span><span class="progress"></span>`;
+}
+$('primary').addEventListener('click', () => {
+  if (state.lock === 'locked') { show('tap'); return; }
+  if (state.lock === 'unlocked') {                   // lock: spin back to the angled view, lights fade off
+    tell('lock'); state.lock = 'locking'; state.busy = true; renderHome(); s3d.enableDrag(false);
+    const a = s3d.pose.a; let d = ((a - 45) % 360 + 360) % 360; if (d < 180) d += 360;
+    s3d.animateTo(HOME(a - d), 1780).then(() => {
+      state.lock = 'locked'; state.busy = false; state.homeAngle = 45;
+      s3d.setLights('locked', 500); s3d.setScreen('locked'); renderHome(); s3d.enableDrag(true);
+    });
+  }
+});
+$('prevAngle').onclick = () => s3d.nudge(15);
+$('nextAngle').onclick = () => s3d.nudge(-15);
+$('tapView').addEventListener('click', () => { tell('unlock'); show('unlocking', { replace: true }); });
+$('doneBtn').onclick = $('unlockedBack').onclick = () => { stack.length = 0; show('home', { push: false }); };
+
+/* ---------- Find scooter ---------- */
+function pressFor(btn, busyLabel, ms = 2500) {
+  const label = btn.querySelector('span:last-child'), orig = label.textContent;
+  if (btn.dataset.busy) return; btn.dataset.busy = 1; label.textContent = busyLabel;
+  setTimeout(() => { label.textContent = orig; delete btn.dataset.busy; }, ms);
+}
+$('flashBtn').onclick = () => { tell('flash'); pressFor($('flashBtn'), 'Flashing…'); };
+$('ringBtn').onclick = () => { tell('ring'); pressFor($('ringBtn'), 'Ringing…'); };
+
+/* ---------- Places + maps ---------- */
+document.querySelectorAll('[data-place]').forEach((row) => row.addEventListener('click', () => {
+  const p = PLACES[row.dataset.place]; state.place = row.dataset.place;
+  $('mapTitle').textContent = p.name; $('mapImg').src = p.map; $('mapImg').alt = `Map to ${p.name}`;
+  $('mapDetail').textContent = p.detail; $('mapTime').textContent = p.time; $('mapAction').textContent = p.action;
+  show('map');
+}));
+$('mapAction').addEventListener('click', () => {
+  const p = PLACES[state.place];
+  if (p.here) { back(); return; }                    // Jo's place: you're already there
+  state.dest = state.place; tell('dest', state.place);
+  backTo('home');                                     // back to the Home you came from (locked or unlocked)
+  showGpsNotice(p.name);
+});
+
+/* ---------- GPS notice ----------
+   Shown on Home after "Set destination": the route is now on the scooter's own screen. */
+let toastTimer;
+function showGpsNotice(placeName) {
+  $('toastTitle').textContent = 'GPS started on your scooter';
+  $('toastBody').textContent = state.lock === 'locked'
+    ? `Route to ${placeName} is on lune's screen. Unlock and you're ready to ride, Nina.`
+    : `Route to ${placeName} is on lune's screen. You're ready to ride, Nina.`;
+  if (state.lock !== 'locked') s3d.setScreen('manual');   // the 3D scooter's screen switches to navigation
+  const t = $('toast'); t.classList.remove('show'); void t.offsetWidth;
+  setTimeout(() => t.classList.add('show'), 250);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+}
+$('toast').onclick = () => $('toast').classList.remove('show');
+
+/* ---------- LIVE LINK: follow the scooter when the moderator changes it ---------- */
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return; const d = e.data; if (!d || d.type !== 'lune-sync') return;
+  if (Date.now() - lastLocal < 3500 || state.busy || ['tap', 'unlocking', 'unlocked'].includes(current)) return;
+  const lock = d.lock === 'locked' ? 'locked' : 'unlocked', dest = d.dest && PLACES[d.dest] ? d.dest : null;
+  let changed = false;
+  if (lock !== state.lock && state.lock !== 'locking') { state.lock = lock; changed = true; }
+  if (dest !== state.dest) { state.dest = dest; changed = true; }
+  if (!changed || current !== 'home') return;
+  s3d.setPose(HOME(state.lock === 'unlocked' ? 0 : 45)); s3d.setLights(scooterLightMode(), 500); s3d.setScreen(scooterScreen()); renderHome();
+});
+
+/* ---------- party music: an original house track made for lune; plays on this phone with lock screen controls ---------- */
+const music = new Audio('assets/music/party.mp3'); music.loop = true; music.preload = 'none';
+function setMusicUI() { const on = !music.paused; $('musicCard').classList.toggle('playing', on); $('musicName').textContent = 'Party'; $('musicSub').textContent = on ? 'Playing' : 'Tap to play'; }
+$('musicCard').addEventListener('click', async () => {
+  if (music.paused) { try { await music.play(); } catch (e) {}
+    try { if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: 'Party', artist: 'lune radio', album: 'lune' }); navigator.mediaSession.setActionHandler('play', () => music.play()); navigator.mediaSession.setActionHandler('pause', () => music.pause()); } } catch (e) {} }
+  else music.pause();
+  setMusicUI();
+});
+music.addEventListener('play', setMusicUI); music.addEventListener('pause', setMusicUI);
+
+/* ---------- prototype panel ---------- */
+const JUMPS = { welcome: 'Welcome', home: 'Home', tap: 'Tap to unlock', unlocked: 'Unlocked', find: 'Find scooter', charge: 'Charge', places: 'Places' };
+$('jump').innerHTML = Object.entries(JUMPS).map(([k, v]) => `<button data-jump="${k}">${v}</button>`).join('');
+$('jump').onclick = (e) => { const b = e.target.closest('[data-jump]'); if (!b) return; $('toast').classList.remove('show'); stack.length = 0; if (b.dataset.jump === 'unlocked') state.lock = 'unlocked'; show(b.dataset.jump, { push: false }); };
+$('dayToggle').onclick = () => { $('phone').classList.toggle('day'); $('dayToggle').classList.toggle('on'); };
+$('restart').onclick = () => { Object.assign(state, { lock: 'locked', dest: null, place: null, homeAngle: 45, busy: false }); stack.length = 0; $('toast').classList.remove('show'); show('welcome', { push: false }); };
+const LIGHT_MODES = { locked: 'Locked', unlocked: 'Unlocked', manual: 'Manual', auto: 'Auto', warning: 'Warning', emergency: 'Emergency', battery_low: 'Battery low' };
+$('lightBtns').innerHTML = Object.entries(LIGHT_MODES).map(([k, v]) => `<button data-light="${k}">${v}</button>`).join('');
+$('lightBtns').onclick = (e) => { const b = e.target.closest('[data-light]'); if (!b) return; s3d.setLights(b.dataset.light, 400); s3d.setScreen(b.dataset.light); };
+
+/* ---------- fit the phone in the window ---------- */
+function fit() { const s = EMBED && innerWidth < 600 ? Math.min(innerHeight / 874, innerWidth / 402) : Math.min(1, (innerHeight - 40) / 874, (innerWidth - 20) / 402); $('phoneWrap').style.transform = `scale(${s})`; $('phoneWrap').style.margin = `${(874 * s - 874) / 2}px ${(402 * s - 402) / 2}px`; }
+addEventListener('resize', fit); fit();
+
+show('welcome', { push: false });
+window.lune = { show, state, s3d };   // handy in the browser console
+</script>
+</body>
+</html>
