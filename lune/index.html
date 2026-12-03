@@ -3424,7 +3424,7 @@ async function startControl() {
 function screenLinks() {
   const base = location.href.split('#')[0], items = [['display', 'Scooter phone'], ['app', "Visitor's lune app"], ['view', "Rider's view"], ['control', 'Laptop controller']];
   $('#qrgrid').innerHTML = items.map(([r, name]) => { const url = base + '#' + r; let svg = '';
-    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: name }); } catch (e) {}
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }).replace(/aria-labelledby="[^"]*"/, 'aria-label="QR code for ' + esc(name) + '"').replace(/<description[^>]*>[\s\S]*?<\/description>/, ''); } catch (e) {}
     return `<div class="qritem"><div class="qr">${svg}</div><b>${esc(name)}</b><div class="row"><button class="btn small" type="button" data-copy="${esc(url)}">Copy</button><a class="btn small" href="${esc(url)}" target="_blank" rel="noopener">Open</a></div></div>`; }).join('');
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; const done = ok => { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
