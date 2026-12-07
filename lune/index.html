@@ -129,7 +129,16 @@ body.studio .rv{display:block;position:relative;overflow:hidden;background:#0507
 .rv canvas{position:absolute;inset:0;display:block}
 .m3d{position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse at 50% 45%,#1a2645 0%,#070a14 75%)}
 .m3d canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-.m3dlabels{position:absolute;inset:0;pointer-events:none}
+.m3dlabels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.m3dcss{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.m3dcss *{pointer-events:none}
+.dashwrap{width:417px;height:876px}
+.dashwrap .phone{transform:none!important;margin:0}
+body.studio.dashon .stage{display:none}
+body.studio.dashon .app{grid-template-columns:minmax(0,1fr) auto var(--pw,380px)}
+body.studio.dashon .appcol{grid-column:2}
+body.studio.dashon .panel{grid-column:3}
+body.studio.dashon .scenebar{grid-column:1/span 2}
 .m3dtag{position:absolute;transform:translate(-50%,-100%);font:700 16px/1.2 Inter,-apple-system,system-ui,sans-serif;color:#041018;background:rgba(90,200,250,.96);padding:8px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .m3dnote{position:absolute;left:0;right:0;top:50px;text-align:center;color:#c9d3e8;font:500 14px/1.4 Inter,-apple-system,system-ui,sans-serif;pointer-events:none}
 body.studio .stage{grid-column:2;grid-row:1}
@@ -3617,9 +3626,9 @@ const HINT_AT = { sigL: [-.52, 'Left signal button'], sigR: [.52, 'Right signal 
 let hintAct = '', hintT = 0;
 function hint(act) { hintAct = act; hintT = 1.9; }
 function fitStudio() {
-  const st = $('#stage'), H = st.clientHeight, k = Math.max(.3, Math.min((H - 56) / 876, 1.1)), w = Math.round(417 * k + 28);
+  const on = document.body.classList.contains('dashon'), st = $('#stage'), H = on ? $('#appcol').clientHeight : st.clientHeight, k = Math.max(.3, Math.min((H - 56) / 876, 1.1)), w = Math.round(417 * k + 28);
   st.style.width = w + 'px'; $('#appcol').style.width = w + 'px';
-  phone.style.transform = `scale(${k})`; $('#holder').style.width = 417 * k + 'px'; $('#holder').style.height = 876 * k + 'px'; setDpr(k);
+  if (on) { phone.style.transform = 'none'; setDpr(1.3); } else { phone.style.transform = `scale(${k})`; $('#holder').style.width = 417 * k + 'px'; $('#holder').style.height = 876 * k + 'px'; setDpr(k); }
   $('#apphold').style.transform = `scale(${k})`; $('#apphold').style.margin = `${(876 * k - 876) / 2}px ${(417 * k - 417) / 2}px`;
   const el = $('#rv'), d = Math.min(window.devicePixelRatio || 1, 2); RV.w = el.clientWidth; RV.h = el.clientHeight;
   rvc.width = Math.round(RV.w * d); rvc.height = Math.round(RV.h * d); rvc.style.width = RV.w + 'px'; rvc.style.height = RV.h + 'px'; rctx.setTransform(d, 0, 0, d, 0, 0);
@@ -3677,7 +3686,7 @@ function studioBar(force) {
   const bar = $('#scenebar'), key = sceneN + '|' + capsOn;
   if (!force && bar.dataset.k === key + '|' + modelOn) return; bar.dataset.k = key + '|' + modelOn; const sc = SCENES[sceneN - 1];
   bar.innerHTML = SCENES.map((x, i) => `<button class="btn${sceneN === i + 1 ? ' on' : ''}" type="button" data-scene="${i}" title="Shift+${x.k}">${x.k} ${esc(x.t)}</button>`).join('')
-    + `<button class="btn" type="button" data-model>${modelOn ? 'Switch to rider\'s view (M)' : 'Switch to 3D handlebar (M)'}</button>${modelOn ? '<button class="btn" type="button" data-view>Next camera (V)</button>' : ''}<span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
+    + `<button class="btn" type="button" data-model>${modelOn ? 'Switch to rider\'s view (M)' : 'Switch to 3D handlebar (M)'}</button>${modelOn ? '<button class="btn" type="button" data-view>Next camera (V)</button><button class="btn" type="button" data-dash>' + (m3 && m3.dashOn === false ? 'Dashboard on the model (P)' : 'Dashboard in its own column (P)') + '</button>' : ''}<span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
 }
 function studioKey(e) {
   if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); playScene(+e.code.slice(5) - 1); return true; }
@@ -3687,19 +3696,20 @@ function studioKey(e) {
   if (k === 'f') { e.preventDefault(); goFull(); return true; }
   if (k === 'm') { e.preventDefault(); toggleModel(); return true; }
   if (k === 'v') { e.preventDefault(); if (m3 && m3.next) m3.next(); return true; }
+  if (k === 'p') { e.preventDefault(); if (m3 && m3.placeDash && modelOn) m3.placeDash(!m3.dashOn); return true; }
   return false;
 }
-document.addEventListener('click', e => { if (role !== 'studio') return; const b = e.target.closest('[data-scene]'); if (b) playScene(+b.dataset.scene); if (e.target.closest('[data-model]')) toggleModel(); if (e.target.closest('[data-view]') && m3 && m3.next) m3.next(); });
+document.addEventListener('click', e => { if (role !== 'studio') return; const b = e.target.closest('[data-scene]'); if (b) playScene(+b.dataset.scene); if (e.target.closest('[data-model]')) toggleModel(); if (e.target.closest('[data-view]') && m3 && m3.next) m3.next(); if (e.target.closest('[data-dash]') && m3 && m3.placeDash) m3.placeDash(!m3.dashOn); });
 /* the team's handlebar model (from scooter_model.3dm): every control is its own part, so each one lights up where it really is */
 let modelOn = true, m3 = null;
 const PART = { phone: ['14_Contactless_lock_pad'], brake: ['13_Brake_lever_L', '13_Brake_lever_R'], bell: ['15_Bell_button_L'], sigL: ['16_Left_arrow_on_L'], sigR: ['17_Right_arrow_on_L'], auto: ['15_Auto_button_R'], go: ['18_Thumb_throttle_R'], grip: ['09_Grip_L', '09_Grip_R'] };
 const PART_LABEL = { phone: 'Tap phone on the lock pad', brake: 'Brake levers', bell: 'Bell button', sigL: 'Left signal button', sigR: 'Right signal button', auto: 'Auto button', go: 'Thumb throttle', grip: 'Squeeze both grips to take over' };
-const VIEWS = [{ name: 'Rider', pos: [0, 1270, 430], at: [0, 870, -120] }, { name: 'Three quarter', pos: [480, 1150, 560], at: [0, 915, -10] }, { name: 'Front', pos: [0, 1080, -640], at: [0, 935, 0] }];
-function toggleModel() { modelOn = !modelOn; $('#m3d').hidden = !modelOn; $('#rvtag').textContent = modelOn ? 'lune handlebar' : "Rider's view"; studioBar(true); if (modelOn && !m3) loadModel(); }
+const VIEWS = [{ name: 'Rider', pos: [0, 1270, 430], at: [0, 870, -120] }, { name: 'Close-up', pos: [0, 1130, 360], at: [0, 925, 20] }, { name: 'Three quarter', pos: [480, 1150, 560], at: [0, 915, -10] }, { name: 'Front', pos: [0, 1080, -640], at: [0, 935, 0] }];
+function toggleModel() { if (modelOn && m3 && m3.placeDash && m3.dashOn) m3.placeDash(false); modelOn = !modelOn; $('#m3d').hidden = !modelOn; $('#rvtag').textContent = modelOn ? 'lune handlebar' : "Rider's view"; studioBar(true); if (modelOn && !m3) loadModel(); }
 async function loadModel() {
   m3 = { ok: false };
   try {
-    const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { CSS3DRenderer, CSS3DObject } = await import('three/addons/renderers/CSS3DRenderer.js');
     const cvs = $('#m3dc'), r = new THREE.WebGLRenderer({ canvas: cvs, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070a14); scene.fog = new THREE.Fog(0x070a14, 3000, 16000);
     const cam = new THREE.PerspectiveCamera(50, 1, 10, 30000);
@@ -3716,6 +3726,12 @@ async function loadModel() {
     ph.add(new THREE.Mesh(new THREE.BoxGeometry(71.5, 149.6, 8.2), mat(0x0b0d12, { roughness: .35, metalness: .4 })));
     const sc = document.createElement('canvas'); sc.width = 330; sc.height = 714; const sx = sc.getContext('2d'), stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(66, 143), new THREE.MeshBasicMaterial({ map: stex, toneMapped: false })); scr.position.z = 4.2; ph.add(scr);
+    // the real scooter dashboard, placed on the phone in the model (the same live page that runs on the scooter phone)
+    const css = new CSS3DRenderer(); css.domElement.className = 'm3dcss'; $('#m3d').insertBefore(css.domElement, $('#m3dlabels'));
+    const wrap = document.createElement('div'); wrap.className = 'dashwrap'; const dash = new CSS3DObject(wrap); dash.scale.setScalar(71.5 / 417); dash.position.z = 4.3; ph.add(dash);
+    const nrm = new THREE.Vector3(), toCam = new THREE.Vector3();
+    m3.dashOn = true; m3.placeDash = on => { m3.dashOn = on; if (on) { wrap.appendChild(phone); css.render(scene, cam); document.body.classList.add('dashon'); } else { $('#holder').appendChild(phone); document.body.classList.remove('dashon'); } scr.visible = !on; fit(); studioBar(true); };
+    m3.placeDash(true);
     // the road under the scooter moves with the ride
     const rc = document.createElement('canvas'); rc.width = 256; rc.height = 512; const rx = rc.getContext('2d');
     rx.fillStyle = '#121826'; rx.fillRect(0, 0, 256, 512); rx.fillStyle = 'rgba(201,213,234,.55)'; rx.fillRect(124, 0, 8, 260); rx.fillStyle = 'rgba(201,213,234,.35)'; rx.fillRect(10, 0, 5, 512); rx.fillRect(241, 0, 5, 512);
@@ -3764,14 +3780,16 @@ async function loadModel() {
         if (S.power === 'locked') glow(PART.phone, 0x5ac8fa, .35 + .35 * Math.sin(t / 300));
         if (S.alert) glow(PART.grip, 0xff453a, blink ? 1.6 : .4);
         if (hot && PART[hot]) glow(PART[hot], hot === 'grip' ? 0x5ac8fa : 0xffffff, 1.5 * Math.min(1, hintT / .5));
-        drawScreen(); r.render(scene, cam);
+        if (!m3.dashOn) drawScreen(); r.render(scene, cam);
+        nrm.set(0, 0, 1).applyQuaternion(ph.getWorldQuaternion(new THREE.Quaternion())); toCam.copy(cam.position).sub(ph.getWorldPosition(new THREE.Vector3())).normalize(); dash.visible = m3.dashOn && nrm.dot(toCam) > .08;
+        css.setSize(w, h); css.render(scene, cam);
         // name the control just used, next to it
         if (hot && PART[hot]) { box.makeEmpty(); PART[hot].forEach(n => parts[n] && box.expandByObject(parts[n])); box.getCenter(v3); const below = hot === 'phone'; v3.y = below ? box.min.y - 20 : box.max.y + 25; v3.project(cam);
           const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h; lab.innerHTML = `<span class="m3dtag" style="left:${cl(x, 90, w - 90).toFixed(0)}px;top:${cl(below ? y + 46 : y - 26, 60, h - 20).toFixed(0)}px;opacity:${Math.min(1, hintT / .5).toFixed(2)}">${esc(PART_LABEL[hot])}</span>`; }
         else if (lab.innerHTML) lab.innerHTML = ''; }
       requestAnimationFrame(tick); };
     requestAnimationFrame(tick); m3.ok = true; $('#m3dnote').textContent = '';
-  } catch (err) { m3.ok = false; modelOn = false; $('#m3d').hidden = true; $('#rvtag').textContent = "Rider's view"; studioBar(true); console.error(err); }
+  } catch (err) { m3.ok = false; modelOn = false; try { $('#holder').appendChild(phone); document.body.classList.remove('dashon'); fit(); } catch (e) {} $('#m3d').hidden = true; $('#rvtag').textContent = "Rider's view"; studioBar(true); console.error(err); }
 }
 function startStudio() {
   const fr = $('#sappframe'); fr.src = 'app/lune-app.html#embed';
@@ -3788,7 +3806,7 @@ function setDpr(k) { const d = Math.min(window.devicePixelRatio || 1, 2) * Math.
 const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(probe);
 const insets = () => { const c = getComputedStyle(probe); return { t: parseFloat(c.paddingTop) || 0, b: parseFloat(c.paddingBottom) || 0 }; };
 function layout(hc, it, ib, lift = 0) {   // place the dashboard on a screen hc tall (in design px), with the Claude bar it and the home bar ib
-  const sc = $('#screen').style, dd = 852 - hc + ib - lift, pTop = 168 + it, pBot = 687 - dd;
+  const sc = screen.style, dd = 852 - hc + ib - lift, pTop = 168 + it, pBot = 687 - dd;
   sc.setProperty('--it', it + 'px'); sc.setProperty('--d', dd + 'px');
   sc.setProperty('--tt', (336 - (pTop + pBot) / 2) + 'px');
   const lt = it + 18, lb = 712 - dd - 18; sc.setProperty('--dl', (351 - (lt + lb) / 2) + 'px');
