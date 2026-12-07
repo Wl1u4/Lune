@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>lune live</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -126,6 +127,11 @@ body.studio.rec .app{--pw:0px}
 body.studio.rec .panel,body.studio.rec .scenebar{display:none}
 body.studio .rv{display:block;position:relative;overflow:hidden;background:#05070d;grid-column:1;grid-row:1}
 .rv canvas{position:absolute;inset:0;display:block}
+.m3d{position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse at 50% 45%,#1a2645 0%,#070a14 75%)}
+.m3d canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.m3dlabels{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:space-around;gap:8px;padding:0 12px;pointer-events:none}
+.m3dlabels span{font:600 14px/1.3 Inter,-apple-system,system-ui,sans-serif;color:#e9eef8;background:rgba(8,11,20,.72);border:1px solid rgba(255,255,255,.12);padding:7px 12px;border-radius:999px;text-align:center}
+.m3dnote{position:absolute;left:0;right:0;top:50px;text-align:center;color:#c9d3e8;font:500 14px/1.4 Inter,-apple-system,system-ui,sans-serif;pointer-events:none}
 body.studio .stage{grid-column:2;grid-row:1}
 body.studio .appcol{display:grid;place-items:center;position:relative;overflow:hidden;grid-column:3;grid-row:1;background:radial-gradient(ellipse at 50% 40%,#16213d 0%,#0b1020 70%)}
 body.studio .panel{grid-column:4;grid-row:1/span 2}
@@ -290,7 +296,8 @@ kbd{font:600 12px Inter,system-ui;border:1px solid var(--line);border-radius:5px
   <p style="font-size:14px">The phone on the scooter shows only the dashboard. The laptop runs the scenarios. The visitor's phone runs the lune app, and its taps drive the scooter. The rider's view shows the street from the rider's eyes for people watching.</p>
 </div></div>
 <div class="app" id="app">
-  <section class="rv" id="rv" aria-label="Rider's view"><canvas id="rvc"></canvas><div class="coltag">Rider's view</div>
+  <section class="rv" id="rv" aria-label="Rider's view"><canvas id="rvc"></canvas><div class="coltag" id="rvtag">Rider's view</div>
+    <div class="m3d" id="m3d" hidden><canvas id="m3dc"></canvas><div class="m3dlabels" id="m3dlabels"></div><p class="m3dnote" id="m3dnote">Loading the 3D model...</p></div>
     <div class="rvcap" id="rvcap"><b id="capT"></b><span id="capS"></span></div></section>
   <section class="stage" id="stage">
     <div class="holder" id="holder">
@@ -3669,9 +3676,9 @@ const SCENES = [
 function playScene(i) { const sc = SCENES[i]; if (!sc) return; audio(); sceneN = i + 1; sc.go(); try { $('#sappframe').contentWindow.postMessage({ type: 'lune-goto', screen: 'home' }, '*'); } catch (e) {} panelKey = ''; hintT = 0; $('#capT').textContent = sc.t; $('#capS').textContent = sc.cap; $('#rvcap').classList.toggle('off', !capsOn); studioBar(true); }
 function studioBar(force) {
   const bar = $('#scenebar'), key = sceneN + '|' + capsOn;
-  if (!force && bar.dataset.k === key) return; bar.dataset.k = key; const sc = SCENES[sceneN - 1];
+  if (!force && bar.dataset.k === key + '|' + modelOn) return; bar.dataset.k = key + '|' + modelOn; bar.dataset.k = key; const sc = SCENES[sceneN - 1];
   bar.innerHTML = SCENES.map((x, i) => `<button class="btn${sceneN === i + 1 ? ' on' : ''}" type="button" data-scene="${i}" title="Shift+${x.k}">${x.k} ${esc(x.t)}</button>`).join('')
-    + `<span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
+    + `<button class="btn${modelOn ? ' on' : ''}" type="button" data-model>3D printed parts (M)</button><span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
 }
 function studioKey(e) {
   if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); playScene(+e.code.slice(5) - 1); return true; }
@@ -3679,9 +3686,33 @@ function studioKey(e) {
   if (k === 'h') { e.preventDefault(); document.body.classList.toggle('rec'); return true; }
   if (k === 'c') { e.preventDefault(); capsOn = !capsOn; $('#rvcap').classList.toggle('off', !capsOn || !sceneN); studioBar(true); return true; }
   if (k === 'f') { e.preventDefault(); goFull(); return true; }
+  if (k === 'm') { e.preventDefault(); toggleModel(); return true; }
   return false;
 }
-document.addEventListener('click', e => { if (role !== 'studio') return; const b = e.target.closest('[data-scene]'); if (b) playScene(+b.dataset.scene); });
+document.addEventListener('click', e => { if (role !== 'studio') return; const b = e.target.closest('[data-scene]'); if (b) playScene(+b.dataset.scene); if (e.target.closest('[data-model]')) toggleModel(); });
+/* the team's 3D-printed handlebar parts (three print plates), shown turning in the rider's view column; drag to turn them */
+let modelOn = false, m3 = null;
+const PLATES = [['model3d/plate1-stem-dock-arms.stl', 'Stem, phone dock and arms', 0x5ac8fa], ['model3d/plate2-hollow-grips.stl', 'Hollow grips', 0xffcc4d], ['model3d/plate3-cradle-controls-inserts.stl', 'Cradle, control buttons and inserts', 0x7ee787]];
+function toggleModel() { modelOn = !modelOn; $('#m3d').hidden = !modelOn; $('#rvtag').textContent = modelOn ? 'lune handlebar: 3D-printed parts' : "Rider's view"; studioBar(true); if (modelOn && !m3) loadModel(); }
+async function loadModel() {
+  m3 = { ok: false };
+  try {
+    const THREE = await import('three'), { STLLoader } = await import('three/addons/loaders/STLLoader.js');
+    const cvs = $('#m3dc'), r = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2030, 1.1)); const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(300, 500, 400); scene.add(key); const rim = new THREE.DirectionalLight(0x5ac8fa, .6); rim.position.set(-400, 200, -300); scene.add(rim);
+    const loader = new STLLoader(), root = new THREE.Group(); scene.add(root); const groups = [];
+    $('#m3dlabels').innerHTML = PLATES.map(p => `<span>${esc(p[1])}</span>`).join('');
+    await Promise.all(PLATES.map(async ([url, , color], i) => {
+      const geo = await loader.loadAsync(url); geo.rotateX(-Math.PI / 2); geo.computeBoundingBox(); const c = new THREE.Vector3(); geo.boundingBox.getCenter(c); geo.translate(-c.x, -geo.boundingBox.min.y, -c.z); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .05 })); const g = new THREE.Group(); g.add(mesh); g.position.x = (i - 1) * 270; root.add(g); groups[i] = g; }));
+    root.position.y = -60; $('#m3dnote').textContent = 'Drag to turn the parts.';
+    let drag = null, spin = 0; cvs.addEventListener('pointerdown', e => { drag = e.clientX; cvs.setPointerCapture(e.pointerId); }); cvs.addEventListener('pointermove', e => { if (drag === null) return; spin += (e.clientX - drag) * .01; drag = e.clientX; }); cvs.addEventListener('pointerup', () => { drag = null; });
+    const tick = t => { if (modelOn) { const w = cvs.clientWidth, h = cvs.clientHeight; if (w && h) { r.setSize(w, h, false); cam.aspect = w / h; const fit = 720 / (2 * Math.tan(cam.fov * Math.PI / 360) * Math.min(cam.aspect, 2.2)); cam.position.set(0, fit * .38, fit); cam.lookAt(0, 45, 0); cam.updateProjectionMatrix(); }
+        groups.forEach((g, i) => { if (g) g.rotation.y = t * .00035 + i * .9 + spin; }); r.render(scene, cam); } requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); m3.ok = true;
+  } catch (err) { $('#m3dnote').textContent = 'The 3D model could not load (' + String(err && err.message || err).slice(0, 60) + ').'; }
+}
 function startStudio() {
   const fr = $('#sappframe'); fr.src = 'app/lune-app.html#embed';
   addEventListener('message', e => { if (e.source !== fr.contentWindow) return; const d = e.data;
