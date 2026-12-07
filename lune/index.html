@@ -134,6 +134,7 @@ body.studio .rv{display:block;position:relative;overflow:hidden;background:#0507
 .m3dcss *{pointer-events:none}
 .dashwrap{width:417px;height:876px}
 .dashwrap .phone{transform:none!important;margin:0}
+.dashwrap *{transition:none!important}   /* on the 3D model, GPU Chrome drops faded layers (padlock, logo) mid-transition */
 body.studio.dashon .stage{display:none}
 body.studio.dashon .app{grid-template-columns:minmax(0,1fr) auto var(--pw,380px)}
 body.studio.dashon .appcol{grid-column:2}
