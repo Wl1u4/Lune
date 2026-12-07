@@ -3676,7 +3676,7 @@ const SCENES = [
 function playScene(i) { const sc = SCENES[i]; if (!sc) return; audio(); sceneN = i + 1; sc.go(); try { $('#sappframe').contentWindow.postMessage({ type: 'lune-goto', screen: 'home' }, '*'); } catch (e) {} panelKey = ''; hintT = 0; $('#capT').textContent = sc.t; $('#capS').textContent = sc.cap; $('#rvcap').classList.toggle('off', !capsOn); studioBar(true); }
 function studioBar(force) {
   const bar = $('#scenebar'), key = sceneN + '|' + capsOn;
-  if (!force && bar.dataset.k === key + '|' + modelOn) return; bar.dataset.k = key + '|' + modelOn; bar.dataset.k = key; const sc = SCENES[sceneN - 1];
+  if (!force && bar.dataset.k === key + '|' + modelOn) return; bar.dataset.k = key + '|' + modelOn; const sc = SCENES[sceneN - 1];
   bar.innerHTML = SCENES.map((x, i) => `<button class="btn${sceneN === i + 1 ? ' on' : ''}" type="button" data-scene="${i}" title="Shift+${x.k}">${x.k} ${esc(x.t)}</button>`).join('')
     + `<button class="btn${modelOn ? ' on' : ''}" type="button" data-model>3D printed parts (M)</button><span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
 }
