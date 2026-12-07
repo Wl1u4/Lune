@@ -3811,9 +3811,9 @@ function fit() {
 const ro = new ResizeObserver(fit); ro.observe($('#stage')); if (role === 'studio') { ro.observe($('#rv')); ro.observe($('#appcol')); } addEventListener('resize', () => { if (role === 'view') fit(); });
 let pv = 0;
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; blinkT += dt;
+  const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now; blinkT += dt;
   if (S && role === 'view') { physics(dt); drawView(); }
-  if (S && role === 'studio') { physics(dt); hintT = Math.max(0, hintT - dt); if (!modelOn) drawStudioView(); if (S.power === 'on') drawMap(); drawUI(); ambientSet(); if (now - pv > 150) { pv = now; renderPanel(); studioBar(); } }
+  if (S && role === 'studio') { let rem = Math.min(.25, raw); while (rem > 1e-4) { const d = Math.min(.05, rem); physics(d); rem -= d; } hintT = Math.max(0, hintT - dt); /* physics keeps real time even if frames drop while recording */ if (!modelOn) drawStudioView(); if (S.power === 'on') drawMap(); drawUI(); ambientSet(); if (now - pv > 150) { pv = now; renderPanel(); studioBar(); } }
   if (S && (role === 'display' || role === 'control')) { physics(dt); if (S.power === 'on') drawMap(); drawUI(); ambientSet(); if (role === 'control' && now - pv > 150) { pv = now; renderPanel(); } }
   requestAnimationFrame(frame);
 }
