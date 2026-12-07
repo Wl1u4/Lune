@@ -3230,7 +3230,7 @@ function pulse() { phone.classList.remove('pulse'); void phone.offsetWidth; phon
 function setT(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
 function drawUI() {
   const s = S, now = performance.now(), lockm = s.power !== 'on';
-  if (shown.lockm !== lockm) { shown.lockm = lockm; screen.classList.toggle('lockmode', lockm); }
+  if (shown.lockm !== lockm) { shown.lockm = lockm; screen.classList.toggle('lockmode', lockm); if (role === 'studio' && m3 && m3.redraw) setTimeout(m3.redraw, 60); }
   if (screen.dataset.lock !== s.lock) screen.dataset.lock = s.lock;
   setT('#statelabel', s.lock === 'unlocked' ? 'Unlocked' : s.lock === 'ready' ? 'Ready' : 'Locked');
   const red = nextRed(); let b;
@@ -3682,7 +3682,7 @@ const SCENES = [
   { k: '8', t: 'Find my scooter and party mode', cap: "Nina finds lune in a dark lot with Find scooter, sets Jo's party as her destination and turns on party music.", op: "In the app: Find scooter, Ring, Flash, then pick Jo's party and tap Party.", go: () => start('regular') },
   { k: '9', t: 'Turn off lune', cap: 'Nina brakes to a stop, then locks lune from her app or taps her phone on the stem.', op: 'Press Down to stop, then tap Lock in the app or press U.', go: () => ride('regular', 'manual') },
 ];
-function playScene(i) { const sc = SCENES[i]; if (!sc) return; audio(); sceneN = i + 1; sc.go(); try { $('#sappframe').contentWindow.postMessage({ type: 'lune-goto', screen: 'home' }, '*'); } catch (e) {} panelKey = ''; hintT = 0; $('#capT').textContent = sc.t; $('#capS').textContent = sc.cap; $('#rvcap').classList.toggle('off', !capsOn); studioBar(true); }
+function playScene(i) { const sc = SCENES[i]; if (!sc) return; audio(); sceneN = i + 1; sc.go(); if (m3 && m3.redraw) setTimeout(m3.redraw, 80); try { $('#sappframe').contentWindow.postMessage({ type: 'lune-goto', screen: 'home' }, '*'); } catch (e) {} panelKey = ''; hintT = 0; $('#capT').textContent = sc.t; $('#capS').textContent = sc.cap; $('#rvcap').classList.toggle('off', !capsOn); studioBar(true); }
 function studioBar(force) {
   const bar = $('#scenebar'), key = sceneN + '|' + capsOn;
   if (!force && bar.dataset.k === key + '|' + modelOn) return; bar.dataset.k = key + '|' + modelOn; const sc = SCENES[sceneN - 1];
@@ -3731,6 +3731,9 @@ async function loadModel() {
     const nrm = new THREE.Vector3(), toCam = new THREE.Vector3();
     m3.dashOn = true; m3.placeDash = on => { m3.dashOn = on; if (on) { wrap.appendChild(phone); css.render(scene, cam); document.body.classList.add('dashon'); } else { $('#holder').appendChild(phone); document.body.classList.remove('dashon'); } scr.visible = !on; fit(); studioBar(true); };
     m3.placeDash(true);
+    /* GPU Chrome can keep a stale picture of a 3D-placed page (missing padlock or logo): redraw it now and then */
+    const redraw = () => { if (!m3.dashOn) return; const l = phone.querySelector('.lock'); if (l) { l.style.display = 'none'; void l.offsetHeight; l.style.display = ''; } };
+    m3.redraw = redraw; try { document.fonts.ready.then(() => setTimeout(redraw, 50)); } catch (e) {} setTimeout(redraw, 400); setInterval(redraw, 1500);
     // the road under the scooter moves with the ride
     const rc = document.createElement('canvas'); rc.width = 256; rc.height = 512; const rx = rc.getContext('2d');
     rx.fillStyle = '#121826'; rx.fillRect(0, 0, 256, 512); rx.fillStyle = 'rgba(201,213,234,.55)'; rx.fillRect(124, 0, 8, 260); rx.fillStyle = 'rgba(201,213,234,.35)'; rx.fillRect(10, 0, 5, 512); rx.fillRect(241, 0, 5, 512);
