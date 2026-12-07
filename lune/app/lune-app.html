@@ -515,7 +515,9 @@ $('toast').onclick = () => $('toast').classList.remove('show');
 
 /* ---------- LIVE LINK: follow the scooter when the moderator changes it ---------- */
 window.addEventListener('message', (e) => {
-  if (e.source !== window.parent) return; const d = e.data; if (!d || d.type !== 'lune-sync') return;
+  if (e.source !== window.parent) return; const d = e.data;
+  if (d && d.type === 'lune-goto' && typeof d.screen === 'string' && Object.prototype.hasOwnProperty.call(JUMPS, d.screen)) { show(d.screen, { replace: true }); return; }   // the video studio opens a scene on a given screen
+  if (!d || d.type !== 'lune-sync') return;
   if (Date.now() - lastLocal < 3500 || state.busy || ['tap', 'unlocking', 'unlocked'].includes(current)) return;
   const lock = d.lock === 'locked' ? 'locked' : 'unlocked', dest = d.dest && PLACES[d.dest] ? d.dest : null;
   let changed = false;

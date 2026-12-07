@@ -119,6 +119,28 @@ button,input{font:inherit;color:inherit}
 /* phone display mode */
 body.display{background:#000}
 .display .app{display:block}
+/* video studio: rider's view, scooter phone and the app side by side, the controller on the right */
+.rv,.appcol,.scenebar{display:none}
+body.studio .app{grid-template-columns:minmax(0,1fr) auto auto var(--pw,380px);grid-template-rows:minmax(0,1fr) auto}
+body.studio.rec .app{--pw:0px}
+body.studio.rec .panel,body.studio.rec .scenebar{display:none}
+body.studio .rv{display:block;position:relative;overflow:hidden;background:#05070d;grid-column:1;grid-row:1}
+.rv canvas{position:absolute;inset:0;display:block}
+body.studio .stage{grid-column:2;grid-row:1}
+body.studio .appcol{display:grid;place-items:center;position:relative;overflow:hidden;grid-column:3;grid-row:1;background:radial-gradient(ellipse at 50% 40%,#16213d 0%,#0b1020 70%)}
+body.studio .panel{grid-column:4;grid-row:1/span 2}
+body.studio .roomcard,body.studio .buildline{display:none}
+.coltag{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;font:600 13px/1 Inter,-apple-system,system-ui,sans-serif;letter-spacing:.02em;color:#c9d3e8;background:rgba(8,11,20,.72);border:1px solid rgba(255,255,255,.12);padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none}
+body.studio .stage::before{content:'Scooter phone dashboard';position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;font:600 13px/1 Inter,-apple-system,system-ui,sans-serif;letter-spacing:.02em;color:#c9d3e8;background:rgba(8,11,20,.72);border:1px solid rgba(255,255,255,.12);padding:6px 11px;border-radius:999px;white-space:nowrap}
+.apphold{width:417px;height:876px;border-radius:64px;background:#000;padding:12px;box-shadow:0 0 0 2px #2a3040,0 30px 80px rgba(0,0,0,.6);transform-origin:center;flex:none}
+.apphold iframe{width:393px;height:852px;border:0;border-radius:52px;display:block;background:#0b1020}
+.rvcap{position:absolute;left:20px;right:20px;top:50px;z-index:5;display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-radius:16px;background:rgba(8,11,20,.78);border:1px solid rgba(255,255,255,.1);color:#fff;font-family:Inter,-apple-system,system-ui,sans-serif;pointer-events:none}
+.rvcap b{font-size:22px;font-weight:700}.rvcap span{font-size:15px;color:#c9d3e8;line-height:1.35}
+.rvcap:empty,.rvcap.off{display:none}
+body.studio .scenebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;grid-column:1/span 3;grid-row:2;padding:10px 14px;background:#0a0e18;border-top:1px solid var(--line)}
+.scenebar .btn{font-size:13px;padding:8px 11px}
+.scenebar .btn.on{background:#5ac8fa;color:#041018;border-color:#5ac8fa}
+.scenebar .hint{flex:1 1 260px;min-width:0;color:#c9d3e8;font-size:13px;line-height:1.35}
 .display .panel{display:none}
 .display .stage{height:100%;background:#000}
 .display .bezel,.display .status,.display .island,.display .homebar{display:none}
@@ -263,10 +285,13 @@ kbd{font:600 12px Inter,system-ui;border:1px solid var(--line);border-radius:5px
     <button class="btn" id="pickControl" type="button">Laptop controller</button>
     <button class="btn" id="pickApp" type="button">Visitor's lune app</button>
     <button class="btn" id="pickView" type="button">Rider's view (laptop or TV)</button>
+    <button class="btn" id="pickStudio" type="button">Video studio: every screen on one page</button>
   </div>
   <p style="font-size:14px">The phone on the scooter shows only the dashboard. The laptop runs the scenarios. The visitor's phone runs the lune app, and its taps drive the scooter. The rider's view shows the street from the rider's eyes for people watching.</p>
 </div></div>
 <div class="app" id="app">
+  <section class="rv" id="rv" aria-label="Rider's view"><canvas id="rvc"></canvas><div class="coltag">Rider's view</div>
+    <div class="rvcap" id="rvcap"><b id="capT"></b><span id="capS"></span></div></section>
   <section class="stage" id="stage">
     <div class="holder" id="holder">
       <div class="phone m-lock" id="phone">
@@ -326,12 +351,14 @@ kbd{font:600 12px Inter,system-ui;border:1px solid var(--line);border-radius:5px
       <p class="buildline" data-build></p>
     </div></div>
   </section>
+  <section class="appcol" id="appcol" aria-label="Visitor's lune app"><div class="coltag">Nina's lune app</div><div class="apphold" id="apphold"><iframe id="sappframe" title="Nina's lune app"></iframe></div></section>
+  <div class="scenebar" id="scenebar"></div>
   <aside class="panel" id="panel">
     <div>
       <h1>lune controller</h1>
       <p class="lede">Nina, the night rider. CMU Wushi Team, Section E. The preview on the left matches the scooter phone.</p>
     </div>
-    <div class="card">
+    <div class="card roomcard">
       <h2>Scooter phone</h2>
       <div class="lchip" id="lchip">Not connected</div>
       <p class="note" id="rstatus">Starting the live link...</p>
@@ -340,7 +367,7 @@ kbd{font:600 12px Inter,system-ui;border:1px solid var(--line);border-radius:5px
       <div class="ctrls"><button class="btn small" id="resetAll" type="button">Reset all screens</button></div>
       <details><summary>Type a phone code instead</summary><div class="join"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Phone code"><button class="btn primary" id="joinBtn" type="button">Connect</button></div></details>
     </div>
-    <details class="card" open><summary class="sh2">Screen links (scan with a phone camera)</summary>
+    <details class="card roomcard" open><summary class="sh2">Screen links (scan with a phone camera)</summary>
       <div class="qrgrid" id="qrgrid"></div>
     </details>
     <div class="tabs" id="tabs"></div>
@@ -2755,9 +2782,10 @@ const px = (X, Z) => VX + G * (X - CAMX) / Z, py = (Y, Z) => HY + G * (CAMH - Y)
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const fade = Z => cl((34 - Z) / 14, 0, 1);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const role = location.hash === '#display' ? 'display' : location.hash === '#control' ? 'control' : location.hash === '#app' ? 'app' : location.hash === '#view' ? 'view' : 'choose';
+const role = location.hash === '#display' ? 'display' : location.hash === '#control' ? 'control' : location.hash === '#app' ? 'app' : location.hash === '#view' ? 'view' : location.hash === '#studio' ? 'studio' : 'choose';
 let S = null, scn = SCENARIOS[0], soundOn = true, voiceOn = false, previewSound = false, last = performance.now(), blinkT = 0;
-const screen = $('#screen'), phone = $('#phone'), cv = $('#world'), ctx = cv.getContext('2d');
+const screen = $('#screen'), phone = $('#phone'), cv = $('#world');
+let ctx = cv.getContext('2d');   // the studio draws the rider's view on a second canvas by swapping ctx for one frame
 const IC = {
   pin: '<svg viewBox="0 0 64 64"><path d="M32 6c-11 0-19 8-19 19 0 14 19 33 19 33s19-19 19-33c0-11-8-19-19-19z" fill="#fff"/><circle cx="32" cy="25" r="7.5" fill="#0b1020"/></svg>',
   straight: '<svg viewBox="0 0 64 64"><path d="M32 6l17 19H38v33H26V25H15z" fill="#fff"/></svg>',
@@ -2784,7 +2812,7 @@ $('#pgrid').innerHTML = [['phone', 'Tap phone', ''], ['auto', 'Auto', 'auto'], [
 
 /* ---------------- sound and voice ---------------- */
 let AC = null, amb = null, tts = null, master = null, started = false, voiceEng = 'device', voiceRes = '', ttsTalk = false, spkN = 0, ttsMiss = 0;
-const audible = () => role === 'display' ? soundOn : role === 'control' ? previewSound : false;
+const audible = () => role === 'display' || role === 'studio' ? soundOn : role === 'control' ? previewSound : false;
 /* sound set: uisfx "glass" pack (bright, crystalline) and its "mechanical" relay clicks for the blinker. Audio is CC0 (uisfx.com). */
 const PACKS = [['soft', 'Soft'], ['dreamy', 'Dreamy'], ['cinematic', 'Cinematic'], ['scifi', 'Sci-fi'], ['zen', 'Zen'], ['glass', 'Glass']];   // CC0 uisfx packs
 const PICKS = { bell: { name: 'Bell', opts: [['classic', 'Bike bell'], ['ding', 'Single ding'], ['zen', 'Zen'], ['soft', 'Soft chime'], ['polite', 'Polite'], ['glass', 'Glass']] },   // bike bells made for lune; the rest CC0 (uisfx, akx Notifications)
@@ -3084,6 +3112,7 @@ function takeOver(brake) {
   sfx('autoOff'); speak(wasAlert ? 'You’re in control.' : 'Manual.'); say('plain', 'Manual', 'You’re in control', 'hand', 2.2);
 }
 function cmd(act, arg, force) {
+  if (role === 'studio' && HINT_AT[act]) hint(act);
   if (act === 'scenario') { start(arg); return; } if (act === 'restart') { start(scn.id); return; }
   if (act === 'timer') { S.ref = performance.now(); return; }
   if (act === 'sound') { soundOn = !!arg; if (!soundOn) try { speechSynthesis.cancel(); tts && tts.stop(); } catch (e) {} return; }
@@ -3096,7 +3125,7 @@ function cmd(act, arg, force) {
   if (act === 'event') { doEvent(arg, true); return; }
   if (act === 'go' && S.power === 'ready') { S.power = 'on'; }
   if (S.power !== 'on') { sfx('error'); return; }
-  if (act === 'auto') engageAuto();
+  if (act === 'auto') { if (S.mode === 'auto' && !S.alert) takeOver(false); else engageAuto(); }
   if (act === 'grip') takeOver(false);
   if (act === 'brake') { if (S.mode === 'auto') takeOver(true); else S.mt = 0; }
   if (act === 'go' && S.mode === 'manual') { S.mt = CRU; sfx('go'); }
@@ -3247,7 +3276,7 @@ const LINK = {
   if (/^wss:\/\/[a-z0-9.-]+(:\d+)?(\/[\w/-]*)?$/i.test(r) || /^ws:\/\/localhost(:\d+)?(\/[\w/-]*)?$/i.test(r)) LINK.brokers = [{ url: r }]; }
 const CU = true;
 const SAFE = ['scenario', 'restart', 'timer', 'sound', 'voice', 'voiceEngine', 'test', 'pickSound', 'phone', 'auto', 'grip', 'brake', 'go', 'sigL', 'sigR', 'bell', 'event'];
-const BUILD = 'L2';
+const BUILD = 'L3';
 let whoAmI = 'room ' + LINK.room;
 function makeLink() {
   const me = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), base = 'lune-live/' + LINK.room + '/p/';
@@ -3513,7 +3542,7 @@ document.addEventListener('click', e => { if (role !== 'app') return; const b = 
 
 /* ---------------- events ---------------- */
 document.addEventListener('click', e => {
-  if (role !== 'control') return;
+  if (role !== 'control' && role !== 'studio') return;
   const ph = e.target.closest('[data-phone]'); if (ph) { setTarget(ph.dataset.phone, true); return; }
   const k = e.target.closest('[data-act]'); if (k) { ctl(k.dataset.act); return; }
   const t = e.target.closest('[data-sc]'); if (t) { ctl('scenario', t.dataset.sc); return; }
@@ -3540,6 +3569,7 @@ $('#pickDisplay').addEventListener('click', () => pick('display'));
 $('#pickControl').addEventListener('click', () => pick('control'));
 $('#pickApp').addEventListener('click', () => pick('app'));
 $('#pickView').addEventListener('click', () => pick('view'));
+$('#pickStudio').addEventListener('click', () => pick('studio'));
 cv.addEventListener('click', () => { if (role !== 'view') return; if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} } else goFull(); });
 /* leave this screen and go back to the screen picker */
 function leaveScreen() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.hash = 'pick'; location.reload(); }
@@ -3558,7 +3588,8 @@ document.addEventListener('pointerdown', () => { if (role === 'display' && start
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || role !== 'display' || !started) return; try { AC && AC.state !== 'running' && AC.resume(); } catch (e) {} try { const pr = silentEl && silentEl.play(); if (pr) pr.catch(() => {}); } catch (e) {} });
 const held = new Set();
 document.addEventListener('keydown', e => {
-  if (role !== 'control' || e.target.closest('input,textarea') || e.metaKey || e.ctrlKey) return;
+  if ((role !== 'control' && role !== 'studio') || e.target.closest('input,textarea') || e.metaKey || e.ctrlKey) return;
+  if (role === 'studio' && studioKey(e)) return;
   const map = { a: 'auto', g: 'grip', ArrowUp: 'go', ArrowDown: 'brake', ArrowLeft: 'sigL', ArrowRight: 'sigR', b: 'bell', u: 'phone' }, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (map[k]) { e.preventDefault(); if (held.has(k)) return; held.add(k); ctl(map[k]); return; }
   if (/^[0-9]$/.test(k)) { e.preventDefault(); if (e.repeat) return;   // number row and number pad
@@ -3569,6 +3600,97 @@ document.addEventListener('keydown', e => {
   else if (k === 't') ctl('test');
 });
 document.addEventListener('keyup', e => held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+
+/* ---------------- video studio (index.html#studio) ----------------
+   Every screen on one page, run by this one tab: nothing to connect. The rider's view shows the handlebar,
+   and each physical control lights up with its name when it is used, so the videos show the physical interactions. */
+const rvc = $('#rvc'), rctx = rvc.getContext('2d'), RV = { w: 800, h: 600 };
+let sceneN = 0, capsOn = true;
+const HINT_AT = { sigL: [-.52, 'Left signal button'], sigR: [.52, 'Right signal button'], bell: [-.3, 'Bell'], go: [.43, 'Throttle, right grip'], brake: [-.43, 'Brake lever'], auto: [.3, 'Auto button'], grip: [0, 'Squeeze both grips to take over'], phone: [0, 'Tap phone on the stem'] };
+let hintAct = '', hintT = 0;
+function hint(act) { hintAct = act; hintT = 1.9; }
+function fitStudio() {
+  const st = $('#stage'), H = st.clientHeight, k = Math.max(.3, Math.min((H - 56) / 876, 1.1)), w = Math.round(417 * k + 28);
+  st.style.width = w + 'px'; $('#appcol').style.width = w + 'px';
+  phone.style.transform = `scale(${k})`; $('#holder').style.width = 417 * k + 'px'; $('#holder').style.height = 876 * k + 'px'; setDpr(k);
+  $('#apphold').style.transform = `scale(${k})`; $('#apphold').style.margin = `${(876 * k - 876) / 2}px ${(417 * k - 417) / 2}px`;
+  const el = $('#rv'), d = Math.min(window.devicePixelRatio || 1, 2); RV.w = el.clientWidth; RV.h = el.clientHeight;
+  rvc.width = Math.round(RV.w * d); rvc.height = Math.round(RV.h * d); rvc.style.width = RV.w + 'px'; rvc.style.height = RV.h + 'px'; rctx.setTransform(d, 0, 0, d, 0, 0);
+}
+function drawStudioView() {
+  if (RV.w < 20 || RV.h < 20) return;
+  const keep = [ctx, VW, VH, VX, HY, G];
+  ctx = rctx; VW = RV.w; VH = RV.h; VX = RV.w / 2; HY = RV.h * .42; G = Math.max(RV.w, RV.h * 1.5) * .8;
+  try { drawView(); drawControls(); } finally { [ctx, VW, VH, VX, HY, G] = keep; }
+}
+/* names of the physical controls on the handlebar, and a ring on the one just used */
+function drawControls() {
+  const w = VW, h = VH, cx = w / 2, u = Math.min(w, h * 1.6), by = h - u * .07, span = u * .56, f = Math.max(11, u * .016);
+  hintT = Math.max(0, hintT - 1 / 60);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const held = { go: S.mt > 0 && S.mode === 'manual' && S.power === 'on', brake: !!S.braking, auto: S.mode === 'auto' };
+  const tags = [['sigL', -.6, '◀ Signal'], ['brake', -.41, 'Brake'], ['bell', -.24, 'Bell'], ['auto', .24, 'Auto'], ['go', .41, 'Throttle'], ['sigR', .6, 'Signal ▶']];
+  // the bar and grips, lit so they read on video
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#3a4258'; ctx.lineWidth = u * .018; ctx.beginPath(); ctx.moveTo(cx - span / 2, by + u * .012); ctx.quadraticCurveTo(cx, by - u * .03, cx + span / 2, by + u * .012); ctx.stroke();
+  for (const sgn of [-1, 1]) { const hot = sgn > 0 ? held.go : held.brake; ctx.strokeStyle = hot ? '#e9eef8' : '#4a5470'; ctx.lineWidth = u * .03; ctx.beginPath(); ctx.moveTo(cx + sgn * span * .36, by + u * .004); ctx.lineTo(cx + sgn * span * .5, by + u * .012); ctx.stroke(); }
+  if (held.auto) { ctx.strokeStyle = 'rgba(90,200,250,.9)'; ctx.lineWidth = u * .006; ctx.beginPath(); ctx.moveTo(cx - span / 2, by + u * .012); ctx.quadraticCurveTo(cx, by - u * .03, cx + span / 2, by + u * .012); ctx.stroke(); }
+  ctx.font = `700 ${f * 1.05}px Inter,-apple-system,system-ui,sans-serif`;
+  for (const [a, dx, t] of tags) { const x = cx + dx * span, y = by - u * .055, on = held[a], tw = ctx.measureText(t).width + f;
+    rr(x - tw / 2, y - f * .85, tw, f * 1.7, f * .85, on ? (a === 'auto' ? 'rgba(90,200,250,.95)' : 'rgba(233,238,248,.95)') : 'rgba(8,11,20,.7)');
+    ctx.fillStyle = on ? '#041018' : 'rgba(233,238,248,.9)'; ctx.fillText(t, x, y + 1); }
+  if (hintT > 0 && HINT_AT[hintAct]) {
+    const [dx, label] = HINT_AT[hintAct], a = Math.min(1, hintT / .5), pts = hintAct === 'grip' ? [-.43, .43] : [dx];
+    const y = hintAct === 'phone' ? by - u * .16 * .78 + u * .08 : by + u * .006;
+    for (const p of pts) { const x = cx + p * span, r = u * .03 + (1.9 - hintT) * u * .02;
+      ctx.strokeStyle = `rgba(90,200,250,${(.9 * a).toFixed(2)})`; ctx.lineWidth = Math.max(2, u * .004); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); }
+    const lx = hintAct === 'grip' || hintAct === 'phone' ? cx : cx + dx * span, ly = hintAct === 'phone' ? by - u * .2 : by - u * .1;
+    ctx.font = `700 ${f * 1.25}px Inter,-apple-system,system-ui,sans-serif`; const tw = ctx.measureText(label).width + f * 1.6, th = f * 2.3;
+    rr(cl(lx - tw / 2, 8, w - tw - 8), ly - th / 2, tw, th, th / 2, 'rgba(90,200,250,.95)', a);
+    ctx.globalAlpha = a; ctx.fillStyle = '#041018'; ctx.fillText(label, cl(lx, tw / 2 + 8, w - tw / 2 - 8), ly + 1); ctx.globalAlpha = 1;
+  }
+}
+/* one scene per required video: each puts the scooter in the right state to start recording */
+function ride(id, mode) {
+  start(id); S.power = 'on'; S.lock = 'ready'; if (!S.route) S.route = mkRoute('home'); S.mode = 'manual'; S.v = CRU; S.mt = CRU;
+  if (mode === 'auto') { S.mode = 'auto'; S.signal = 0; S.autoT = 0; if (S.sc === 'emergency' && !S.cars.some(c => c.kind === 'cut')) S.cars.push({ kind: 'cut', X: -.29, W: S.D + 2, v: S.v + 1.2 }); }
+  S.step = Math.max(S.step, scn.steps.findIndex(x => !x.done(S)) < 0 ? 0 : scn.steps.findIndex(x => !x.done(S)));
+}
+const SCENES = [
+  { k: '1', t: 'Turn on lune', cap: 'Nina unlocks lune in her app, then taps her phone on the stem. lune wakes up and shows her route.', op: 'Tap Unlock in the app, then press U (tap phone). Then pick Home in the app.', go: () => start('regular') },
+  { k: '2', t: 'Riding in Manual', cap: 'In Manual, the dashboard shows only speed, battery and the next turn. Nina rides with the throttle and signals with her thumbs.', op: 'Hold Up for throttle, Down to brake, Left and Right to signal, B for the bell.', go: () => ride('regular', 'manual') },
+  { k: '3', t: 'Manual to Auto', cap: 'Nina presses the Auto button. The dashboard turns blue and lune says Auto on.', op: 'Press A.', go: () => ride('regular', 'manual') },
+  { k: '4', t: 'Riding in Auto', cap: 'In Auto, lune steers, signals and stops for red lights. The blue edge shows lune is driving.', op: 'Just let it ride. It stops at red lights and asks for feet down.', go: () => ride('regular', 'auto') },
+  { k: '5', t: 'Auto back to Manual', cap: 'Nina presses Auto again, or squeezes both grips. The blue edge goes away and lune says Manual.', op: 'Press A again, or G to squeeze the grips.', go: () => ride('regular', 'auto') },
+  { k: '6', t: 'Take over: a car cuts in', cap: 'A car cuts in. lune stops, flashes red and sounds the alarm. Nina squeezes both grips to take control.', op: 'Press 5 to play the car cut-in, then G to take over, then Up to ride on.', go: () => ride('emergency', 'auto') },
+  { k: '7', t: 'Wrong turn', cap: 'lune signals a right turn, but home is straight ahead. Nina takes over and rides straight through.', op: 'Press 4 to play the wrong turn, then G to take over, then Up to ride straight.', go: () => ride('wrongturn', 'auto') },
+  { k: '8', t: 'Find my scooter and party mode', cap: "Nina finds lune in a dark lot with Find scooter, sets Jo's party as her destination and turns on party music.", op: "In the app: Find scooter, Ring, Flash, then pick Jo's party and tap Party.", go: () => start('regular') },
+  { k: '9', t: 'Turn off lune', cap: 'Nina brakes to a stop, then locks lune from her app or taps her phone on the stem.', op: 'Press Down to stop, then tap Lock in the app or press U.', go: () => ride('regular', 'manual') },
+];
+function playScene(i) { const sc = SCENES[i]; if (!sc) return; audio(); sceneN = i + 1; sc.go(); try { $('#sappframe').contentWindow.postMessage({ type: 'lune-goto', screen: 'home' }, '*'); } catch (e) {} panelKey = ''; hintT = 0; $('#capT').textContent = sc.t; $('#capS').textContent = sc.cap; $('#rvcap').classList.toggle('off', !capsOn); studioBar(true); }
+function studioBar(force) {
+  const bar = $('#scenebar'), key = sceneN + '|' + capsOn;
+  if (!force && bar.dataset.k === key) return; bar.dataset.k = key; const sc = SCENES[sceneN - 1];
+  bar.innerHTML = SCENES.map((x, i) => `<button class="btn${sceneN === i + 1 ? ' on' : ''}" type="button" data-scene="${i}" title="Shift+${x.k}">${x.k} ${esc(x.t)}</button>`).join('')
+    + `<span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
+}
+function studioKey(e) {
+  if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); playScene(+e.code.slice(5) - 1); return true; }
+  const k = e.key.toLowerCase();
+  if (k === 'h') { e.preventDefault(); document.body.classList.toggle('rec'); return true; }
+  if (k === 'c') { e.preventDefault(); capsOn = !capsOn; $('#rvcap').classList.toggle('off', !capsOn || !sceneN); studioBar(true); return true; }
+  if (k === 'f') { e.preventDefault(); goFull(); return true; }
+  return false;
+}
+document.addEventListener('click', e => { if (role !== 'studio') return; const b = e.target.closest('[data-scene]'); if (b) playScene(+b.dataset.scene); });
+function startStudio() {
+  const fr = $('#sappframe'); fr.src = 'app/lune-app.html#embed';
+  addEventListener('message', e => { if (e.source !== fr.contentWindow) return; const d = e.data;
+    if (!d || d.type !== 'lune-cmd' || !APP_SAFE.includes(d.act)) return;
+    const arg = d.act === 'dest' && typeof d.arg === 'string' && PLACES[d.arg] ? d.arg : null; audio(); appCmd(d.act, arg); appNote = appLabel(d.act, arg); panelKey = ''; });
+  setInterval(() => { if (S && fr.contentWindow) fr.contentWindow.postMessage({ type: 'lune-sync', lock: S.power === 'locked' ? 'locked' : 'unlocked', dest: S.route ? S.route.place : null }, '*'); }, 500);
+  $('#rvcap').classList.add('off'); studioBar(true);
+  document.addEventListener('pointerdown', () => { if (!AC || AC.state !== 'running') audio(); });
+}
 
 /* ---------------- layout and loop ---------------- */
 function setDpr(k) { const d = Math.min(window.devicePixelRatio || 1, 2) * Math.max(k, .5); cv.width = Math.round(VW * d); cv.height = Math.round(VH * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
@@ -3592,24 +3714,28 @@ function fit() {
     phone.style.height = hc + 'px'; $('#screen').style.height = hc + 'px'; layout(hc, ins.t / k, ins.b / k, 40);
     phone.style.transform = `scale(${k})`; $('#holder').style.width = 393 * k + 'px'; $('#holder').style.height = hc * k + 'px'; setDpr(k); return; }
   layout(852, 0, 0);
+  if (role === 'studio') { fitStudio(); return; }
   const k = Math.min((st.clientWidth - 32) / 417, (st.clientHeight - 32) / 876, 1.15); phone.style.transform = `scale(${k})`; $('#holder').style.width = 417 * k + 'px'; $('#holder').style.height = 876 * k + 'px'; setDpr(k);
 }
-const ro = new ResizeObserver(fit); ro.observe($('#stage')); addEventListener('resize', () => { if (role === 'view') fit(); });
+const ro = new ResizeObserver(fit); ro.observe($('#stage')); if (role === 'studio') { ro.observe($('#rv')); ro.observe($('#appcol')); } addEventListener('resize', () => { if (role === 'view') fit(); });
 let pv = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; blinkT += dt;
   if (S && role === 'view') { physics(dt); drawView(); }
+  if (S && role === 'studio') { physics(dt); drawStudioView(); if (S.power === 'on') drawMap(); drawUI(); ambientSet(); if (now - pv > 150) { pv = now; renderPanel(); studioBar(); } }
   if (S && (role === 'display' || role === 'control')) { physics(dt); if (S.power === 'on') drawMap(); drawUI(); ambientSet(); if (role === 'control' && now - pv > 150) { pv = now; renderPanel(); } }
   requestAnimationFrame(frame);
 }
 document.body.classList.add(role === 'choose' ? 'choosing' : role === 'app' ? 'appmode' : role === 'view' ? 'viewmode' : role);
+if (role === 'studio') document.body.classList.add('control');   // the studio reuses the controller's layout and panel
 if (role === 'view') { document.body.appendChild(cv); cv.className = 'fpv'; }
 start('regular');
 if (role === 'display') startDisplay();
 if (role === 'control') { renderPanel(); startControl(); try { screenLinks(); } catch (e) {} }
 if (role === 'app') startApp();
 if (role === 'view') startView();
-window.luneState = () => S && { power: S.power, lock: S.lock, lockT: +S.lockT.toFixed(2), route: S.route && S.route.place, mode: S.mode, step: S.step };   // for checking in the browser console
+if (role === 'studio') { renderPanel(); startStudio(); }
+window.luneState = () => S && { power: S.power, lock: S.lock, lockT: +S.lockT.toFixed(2), route: S.route && S.route.place, mode: S.mode, step: S.step, alert: !!S.alert, turn: !!S.turnI, v: +S.v.toFixed(2), scene: sceneN };   // for checking in the browser console
 if (window.claude && role === 'display') { try { window.claude.use('tts').then(t => { tts = t; if (t) try { t.onState(s => { if (s && s.state === 'speaking') ttsTalk = true; }); } catch (e) {} }).catch(() => {}); } catch (e) {} }
 fit();
 requestAnimationFrame(t => { last = t; frame(t); });
