@@ -3686,7 +3686,7 @@ function studioBar(force) {
   const bar = $('#scenebar'), key = sceneN + '|' + capsOn;
   if (!force && bar.dataset.k === key + '|' + modelOn) return; bar.dataset.k = key + '|' + modelOn; const sc = SCENES[sceneN - 1];
   bar.innerHTML = SCENES.map((x, i) => `<button class="btn${sceneN === i + 1 ? ' on' : ''}" type="button" data-scene="${i}" title="Shift+${x.k}">${x.k} ${esc(x.t)}</button>`).join('')
-    + `<button class="btn" type="button" data-model>${modelOn ? 'Switch to rider\'s view (M)' : 'Switch to 3D handlebar (M)'}</button>${modelOn ? '<button class="btn" type="button" data-view>Next camera (V)</button><button class="btn" type="button" data-dash>' + (m3 && m3.dashOn === false ? 'Dashboard on the model (P)' : 'Dashboard in its own column (P)') + '</button>' : ''}<span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
+    + `${modelOn ? '<button class="btn" type="button" data-view>Next camera (V)</button>' : ''}<span class="hint">${sc ? esc(sc.op) : 'Pick a video. Shift and its number also works.'} H hides the controls for recording. C turns captions ${capsOn ? 'off' : 'on'}.</span>`;
 }
 function studioKey(e) {
   if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); playScene(+e.code.slice(5) - 1); return true; }
@@ -3694,9 +3694,7 @@ function studioKey(e) {
   if (k === 'h') { e.preventDefault(); document.body.classList.toggle('rec'); return true; }
   if (k === 'c') { e.preventDefault(); capsOn = !capsOn; $('#rvcap').classList.toggle('off', !capsOn || !sceneN); studioBar(true); return true; }
   if (k === 'f') { e.preventDefault(); goFull(); return true; }
-  if (k === 'm') { e.preventDefault(); toggleModel(); return true; }
   if (k === 'v') { e.preventDefault(); if (m3 && m3.next) m3.next(); return true; }
-  if (k === 'p') { e.preventDefault(); if (m3 && m3.placeDash && modelOn) m3.placeDash(!m3.dashOn); return true; }
   return false;
 }
 document.addEventListener('click', e => { if (role !== 'studio') return; const b = e.target.closest('[data-scene]'); if (b) playScene(+b.dataset.scene); if (e.target.closest('[data-model]')) toggleModel(); if (e.target.closest('[data-view]') && m3 && m3.next) m3.next(); if (e.target.closest('[data-dash]') && m3 && m3.placeDash) m3.placeDash(!m3.dashOn); });
@@ -3836,7 +3834,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 document.body.classList.add(role === 'choose' ? 'choosing' : role === 'app' ? 'appmode' : role === 'view' ? 'viewmode' : role);
-if (role === 'studio') document.body.classList.add('control');   // the studio reuses the controller's layout and panel
+if (role === 'studio') document.body.classList.add('control', 'dashon');   // the studio reuses the controller's layout and panel
 if (role === 'view') { document.body.appendChild(cv); cv.className = 'fpv'; }
 start('regular');
 if (role === 'display') startDisplay();
